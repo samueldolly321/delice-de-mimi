@@ -1,3 +1,4 @@
+import { paymentSummary } from '../utils/payment';
 import nodemailer from 'nodemailer';
 import { deliveryFeeLabel, getDeliveryFeeStatus } from '../utils/delivery';
 import { Order, RestaurantSettings, ContactMessage } from '../types';
@@ -48,16 +49,7 @@ export function formatOrderWhatsAppText(
     })
     .join('\n');
 
-  const paymentLabel =
-    (order.paymentMethod as string) === 'orange_money'
-      ? 'Orange Money'
-      : (order.paymentMethod as string) === 'mvola'
-      ? 'MVola'
-      : order.paymentMethod === 'mobile_money'
-      ? 'Mobile Money (MVola / Orange Money)'
-      : order.paymentMethod === 'pay_on_site'
-      ? 'Paiement sur place'
-      : 'Paiement à la livraison (Espèces)';
+  const paymentLabel = paymentSummary(order);
 
   const deliveryModeLabel =
     order.deliveryType === 'takeaway' || (order.deliveryType as string) === 'pickup'
@@ -124,16 +116,7 @@ export function generateOrderEmailHtml(order: Order, settings: RestaurantSetting
     )
     .join('');
 
-  const paymentLabel =
-    (order.paymentMethod as string) === 'orange_money'
-      ? 'Orange Money'
-      : (order.paymentMethod as string) === 'mvola'
-      ? 'MVola'
-      : order.paymentMethod === 'mobile_money'
-      ? 'Mobile Money (MVola / Orange Money)'
-      : order.paymentMethod === 'pay_on_site'
-      ? 'Paiement sur place'
-      : 'Espèces à la livraison';
+  const paymentLabel = paymentSummary(order);
 
   const customerPhoneClean = order.customer.phone ? order.customer.phone.replace(/[^0-9]/g, '') : '';
   const customerWhatsAppLink = customerPhoneClean ? `https://wa.me/${customerPhoneClean}` : null;

@@ -182,6 +182,13 @@ const rowToOrder = (row: typeof schema.orders.$inferSelect): Order => ({
   createdAt: row.createdAt.toISOString(),
   estimatedDelivery: row.estimatedDelivery || undefined,
   loyaltyReward: (row.loyaltyReward as Order['loyaltyReward']) || undefined,
+  paymentStatus: (row.paymentStatus as Order['paymentStatus']) || undefined,
+  paymentAmount: row.paymentAmount ?? undefined,
+  paymentReference: row.paymentReference || undefined,
+  paymentTransactionId: row.paymentTransactionId || undefined,
+  paymentMessage: row.paymentMessage || undefined,
+  paymentUpdatedAt: row.paymentUpdatedAt ? row.paymentUpdatedAt.toISOString() : undefined,
+  paymentSimulated: row.paymentSimulated || undefined,
 });
 
 const rowToSettings = (row: typeof schema.restaurantSettings.$inferSelect): RestaurantSettings => ({
@@ -723,6 +730,8 @@ interface CreateOrderInput {
   deliveryType: DeliveryType;
   paymentMethod: PaymentMethod;
   requestedCustomerId?: string;
+  /** Paiement en ligne : jeton secret remis au client (suivi / relance du paiement). */
+  paymentToken?: string;
 }
 
 export async function createOrder(input: CreateOrderInput): Promise<Order> {
@@ -815,6 +824,9 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
         status: 'Nouvelle',
         estimatedDelivery,
         loyaltyReward: loyaltyReward || null,
+        paymentStatus: input.paymentToken ? 'pending' : null,
+        paymentAmount: input.paymentToken ? Math.round(finalTotal) : null,
+        paymentToken: input.paymentToken || null,
       })
       .returning();
     return rowToOrder(row);
@@ -834,10 +846,56 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
     createdAt: new Date().toISOString(),
     estimatedDelivery,
     loyaltyReward,
+    ...(input.paymentToken ? { paymentStatus: 'pending' as const, paymentAmount: Math.round(finalTotal) } : {}),
   };
+  if (input.paymentToken) (newOrder as any).paymentToken = input.paymentToken;
   fileOrders.unshift(newOrder);
   persistFileStore();
   return newOrder;
+}
+
+/** Données de paiement d'une commande, y compris les champs internes (jeton, numéro payeur). */
+export interface OrderPaymentState {
+  order: Order;
+  paymentToken?: string;
+  paymentPhone?: string;
+}
+
+export async function getOrderPaymentState(id: string): Promise<OrderPaymentState | null> {
+  if (db) {
+    const row = await db.query.orders.findFirst({ where: eq(schema.orders.id, id) });
+    return row ? { order: rowToOrder(row), paymentToken: row.paymentToken || undefined, paymentPhone: row.paymentPhone || undefined } : null;
+  }
+  const o = fileOrders.find((x) => x.id === id);
+  return o ? { order: o, paymentToken: (o as any).paymentToken, paymentPhone: (o as any).paymentPhone } : null;
+}
+
+export interface OrderPaymentUpdate {
+  /** Changement de moyen de paiement (ex. le client choisit finalement de payer à la livraison). */
+  paymentMethod?: PaymentMethod;
+  paymentStatus?: 'pending' | 'paid' | 'failed' | null;
+  paymentAmount?: number;
+  paymentReference?: string | null;
+  paymentTransactionId?: string | null;
+  paymentPhone?: string | null;
+  paymentMessage?: string | null;
+  paymentSimulated?: boolean;
+}
+
+/** Met à jour le suivi du paiement en ligne d'une commande. */
+export async function updateOrderPayment(id: string, patch: OrderPaymentUpdate): Promise<Order | null> {
+  if (db) {
+    const values: Record<string, unknown> = { paymentUpdatedAt: new Date() };
+    for (const [k, v] of Object.entries(patch)) if (v !== undefined) values[k] = v;
+    const [row] = await db.update(schema.orders).set(values).where(eq(schema.orders.id, id)).returning();
+    return row ? rowToOrder(row) : null;
+  }
+  const o = fileOrders.find((x) => x.id === id);
+  if (!o) return null;
+  for (const [k, v] of Object.entries(patch)) if (v !== undefined) (o as any)[k] = v ?? undefined;
+  o.paymentUpdatedAt = new Date().toISOString();
+  persistFileStore();
+  return o;
 }
 
 export async function updateOrderStatus(id: string, status: OrderStatus): Promise<Order | null> {

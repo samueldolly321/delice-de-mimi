@@ -6,6 +6,24 @@ import { Order, OrderStatus, RestaurantSettings } from '../../types';
 import { api } from '../../services/api';
 import { INITIAL_SETTINGS } from '../../data/seedData';
 import { InvoiceModalN8 } from './InvoiceModalN8';
+import { isOnlinePayment, paymentMethodLabel, paymentStatusLabel } from '../../utils/payment';
+
+/** Pastille de l'état du paiement en ligne (payée / en attente / échouée). */
+const PaymentBadge: React.FC<{ order: Order }> = ({ order }) => {
+  if (!isOnlinePayment(order.paymentMethod) || !order.paymentStatus) return null;
+  const cls =
+    order.paymentStatus === 'paid'
+      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+      : order.paymentStatus === 'failed'
+      ? 'bg-red-100 text-red-700 border-red-300'
+      : 'bg-amber-100 text-amber-800 border-amber-300';
+  return (
+    <span className={`inline-block mt-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${cls}`}>
+      {order.paymentMethod === 'mvola' ? 'MVola' : 'Carte'} · {paymentStatusLabel(order.paymentStatus)}
+      {order.paymentSimulated ? ' (test)' : ''}
+    </span>
+  );
+};
 
 interface OrdersManagerProps {
   orders: Order[];
@@ -222,6 +240,7 @@ export const OrdersManager: React.FC<OrdersManagerProps> = ({ orders, settings, 
                       <span className="font-serif font-bold text-stone-900">
                         {formatPrice(order.total)}
                       </span>
+                      <div><PaymentBadge order={order} /></div>
                     </td>
 
                     <td className="p-3.5">
@@ -302,6 +321,24 @@ export const OrdersManager: React.FC<OrdersManagerProps> = ({ orders, settings, 
                 <div>Nom : <strong>{selectedOrder.customer.fullName}</strong></div>
                 <div>Téléphone : <a href={`tel:${selectedOrder.customer.phone}`} className="text-[#C62828] font-bold underline">{selectedOrder.customer.phone}</a></div>
                 {selectedOrder.customer.email && <div>Email : {selectedOrder.customer.email}</div>}
+                <div>
+                  Paiement : <strong>{paymentMethodLabel(selectedOrder.paymentMethod)}</strong> <PaymentBadge order={selectedOrder} />
+                </div>
+                {isOnlinePayment(selectedOrder.paymentMethod) && selectedOrder.paymentStatus === 'paid' && (
+                  <div className="text-emerald-800 bg-emerald-50 p-2 rounded-lg mt-1 border border-emerald-200">
+                    Payé en ligne : <strong>{formatPrice(selectedOrder.paymentAmount ?? selectedOrder.total)}</strong>
+                    {selectedOrder.paymentTransactionId && !selectedOrder.paymentTransactionId.startsWith('nt:') ? ` · réf. ${selectedOrder.paymentTransactionId}` : ''}
+                    {selectedOrder.paymentAmount !== undefined && selectedOrder.total > selectedOrder.paymentAmount
+                      ? ` · reste à encaisser à la livraison : ${formatPrice(selectedOrder.total - selectedOrder.paymentAmount)}`
+                      : ''}
+                  </div>
+                )}
+                {isOnlinePayment(selectedOrder.paymentMethod) && selectedOrder.paymentStatus !== 'paid' && (
+                  <div className="text-amber-800 bg-amber-50 p-2 rounded-lg mt-1 border border-amber-200">
+                    Paiement en ligne non reçu : attendez la confirmation avant de préparer, ou contactez le client.
+                    {selectedOrder.paymentMessage ? ` (${selectedOrder.paymentMessage})` : ''}
+                  </div>
+                )}
                 <div>Adresse : {selectedOrder.customer.address} ({selectedOrder.customer.district})</div>
                 {selectedOrder.customer.instructions && (
                   <div className="text-amber-800 bg-amber-50 p-2 rounded-lg mt-1 border border-amber-200">

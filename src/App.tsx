@@ -22,6 +22,7 @@ import { CookieBanner } from './components/CookieBanner';
 import { LegalPage, LegalPageKind } from './components/LegalPages';
 import { NotFoundPage } from './components/NotFoundPage';
 import { StickyOrderBar } from './components/StickyOrderBar';
+import { PaymentReturnNotice } from './components/OnlinePayment';
 
 function MainLayout() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
@@ -231,6 +232,9 @@ function MainLayout() {
 
       {/* Checkout & Tracking Modal */}
       <CheckoutModal />
+
+      {/* Retour de la page de paiement par carte */}
+      <PaymentReturnNotice />
 
       {/* Customer Auth & Profile Modals */}
       <CustomerAuthModal />

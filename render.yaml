@@ -50,3 +50,18 @@ services:
         sync: false
       - key: SMTP_FROM
         sync: false
+      # Paiement en ligne (voir .env.example). Vide = moyen de paiement masqué sur le site.
+      - key: MVOLA_ENV
+        value: sandbox
+      - key: MVOLA_CONSUMER_KEY
+        sync: false
+      - key: MVOLA_CONSUMER_SECRET
+        sync: false
+      - key: MVOLA_MERCHANT_NUMBER
+        sync: false
+      - key: MVOLA_PARTNER_NAME
+        sync: false
+      - key: PAPI_API_KEY
+        sync: false
+      - key: PAPI_WEBHOOK_SECRET
+        sync: false

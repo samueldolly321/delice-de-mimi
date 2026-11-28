@@ -106,8 +106,13 @@ export const FeaturedSection: React.FC<FeaturedSectionProps> = ({ onOpenCustomiz
                 style={isCover ? { objectPosition: f.imageFocus } : undefined}
                 className={`w-full transition-transform duration-[900ms] ease-out group-hover:scale-105 ${
                   isCover ? 'h-full object-cover' : 'h-auto max-h-[82vh] object-contain'
-                } ${product.isAvailable ? '' : 'grayscale opacity-60'}`}
+                }`}
               />
+              {!product.isAvailable && (
+                <span className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 bg-black/85 text-white label-caps text-[12px] px-[18px] py-[9px] whitespace-nowrap pointer-events-none">
+                  Épuisé
+                </span>
+              )}
               {f.badge && (
                 <span className="absolute top-0 left-0 bg-accent text-white label-caps text-[10px] px-3.5 py-2">{f.badge}</span>
               )}

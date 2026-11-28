@@ -160,7 +160,10 @@ export interface CustomerInfo {
 }
 
 export type DeliveryType = 'delivery' | 'takeaway' | 'pickup';
-export type PaymentMethod = 'cash_on_delivery' | 'pay_on_site' | 'mobile_money';
+export type PaymentMethod = 'cash_on_delivery' | 'pay_on_site' | 'mobile_money' | 'mvola' | 'card';
+
+/** Suivi d'un paiement en ligne (MVola ou carte). */
+export type PaymentStatus = 'pending' | 'paid' | 'failed';
 
 export interface Order {
   id: string; // e.g. "CMD-1024"
@@ -177,6 +180,17 @@ export interface Order {
   estimatedDelivery?: string;
   /** Récompense fidélité appliquée automatiquement à cette commande, le cas échéant. */
   loyaltyReward?: 'free_delivery' | 'free_soup' | 'free_delivery_and_soup';
+  /** Paiement en ligne (MVola / carte) : état, montant réellement payé, références. */
+  paymentStatus?: PaymentStatus;
+  paymentAmount?: number;
+  paymentReference?: string;
+  paymentTransactionId?: string;
+  paymentMessage?: string;
+  paymentUpdatedAt?: string;
+  /** Mode simulation (aucun argent réel). */
+  paymentSimulated?: boolean;
+  /** Jeton secret de suivi du paiement : renvoyé uniquement au client, à la création de la commande. */
+  paymentToken?: string;
   notification?: {
     emailStatus?: 'sent' | 'simulated' | 'failed' | 'disabled';
     phoneStatus?: 'sent' | 'ready' | 'failed' | 'disabled';

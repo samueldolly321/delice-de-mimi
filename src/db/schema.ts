@@ -77,6 +77,16 @@ export const orders = pgTable('orders', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   estimatedDelivery: text('estimated_delivery'),
   loyaltyReward: text('loyalty_reward'), // 'free_delivery' | 'free_soup' | 'free_delivery_and_soup' | null
+  // Paiement en ligne (MVola / carte via Papi)
+  paymentStatus: text('payment_status'), // 'pending' | 'paid' | 'failed' | null (paiement hors ligne)
+  paymentAmount: integer('payment_amount'), // montant demandé / payé en ligne (Ar)
+  paymentReference: text('payment_reference'), // MVola : serverCorrelationId ; Papi : référence de la commande
+  paymentTransactionId: text('payment_transaction_id'), // référence de transaction de l'opérateur
+  paymentPhone: text('payment_phone'),
+  paymentMessage: text('payment_message'),
+  paymentToken: text('payment_token'), // jeton secret remis au client pour suivre / relancer son paiement
+  paymentSimulated: boolean('payment_simulated'),
+  paymentUpdatedAt: timestamp('payment_updated_at'),
 });
 
 /**

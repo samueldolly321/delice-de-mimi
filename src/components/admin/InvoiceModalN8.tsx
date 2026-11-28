@@ -1,3 +1,4 @@
+import { paymentSummary } from '../../utils/payment';
 import React, { useRef, useState } from 'react';
 import { deliveryFeeLabel, getDeliveryFeeStatus } from '../../utils/delivery';
 import { X, Printer, CheckCircle, Store, Phone, MapPin, Download } from 'lucide-react';
@@ -190,11 +191,7 @@ export const InvoiceModalN8: React.FC<InvoiceModalN8Props> = ({
               <div className="flex justify-between">
                 <span>Règlement :</span>
                 <span className="capitalize">
-                  {order.paymentMethod === 'mobile_money'
-                    ? 'Mobile Money (MVola/Orange/Airtel)'
-                    : order.paymentMethod === 'pay_on_site'
-                    ? 'Paiement sur place'
-                    : 'Espèces'}
+{paymentSummary(order)}
                 </span>
               </div>
 

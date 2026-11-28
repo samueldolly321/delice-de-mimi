@@ -49,12 +49,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onCustomize }
           srcSet={sharperSrcSet(product.image, [600, 800, 1200], 1) || undefined}
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
           alt={product.name}
-          className={`w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105 ${
-            product.isAvailable ? '' : 'grayscale opacity-60'
-          }`}
+          className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
           loading="lazy"
           referrerPolicy="no-referrer"
         />
+
+        {!product.isAvailable && (
+          <span className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 bg-black/85 text-white label-caps text-[12px] px-[18px] py-[9px] whitespace-nowrap pointer-events-none">
+            Épuisé
+          </span>
+        )}
 
         {badge && badgeLabel && (
           <span
