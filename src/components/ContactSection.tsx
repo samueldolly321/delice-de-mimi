@@ -504,7 +504,7 @@ export const ContactSection: React.FC = () => {
 
                     <div className="flex items-center gap-2">
                       <a
-                        href={`tel:${settings.phone}`}
+                        href={`tel:${(settings.phone || '').split('/')[0].replace(/[^0-9+]/g, '')}`}
                         className="flex-1 py-2.5 px-3 bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <Phone className="w-3.5 h-3.5 text-[#111111]" />
