@@ -55,7 +55,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onCustomize }
         />
 
         {!product.isAvailable && (
-          <span className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 bg-black/85 text-white label-caps text-[12px] px-[18px] py-[9px] whitespace-nowrap pointer-events-none">
+          <span className="soldout-ribbon">
             Épuisé
           </span>
         )}

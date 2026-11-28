@@ -139,6 +139,10 @@
   animation: nudge 2.4s ease-in-out infinite;
 }
 
+/* Plat épuisé : ruban en travers du coin haut droit (la photo reste en couleur) */
+.soldout-ribbon { position: absolute; top: 30px; right: -52px; z-index: 3; width: 200px; padding: 9px 0; transform: rotate(45deg); background: linear-gradient(180deg, #e53935, #C62828); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .24em; text-align: center; text-transform: uppercase; text-indent: .24em; outline: 1px dashed rgba(255, 255, 255, .7); outline-offset: -4px; box-shadow: 0 6px 14px rgba(0, 0, 0, .3); pointer-events: none; }
+.soldout-ribbon--sm { top: 13px; right: -31px; width: 110px; padding: 3px 0; font-size: 8px; letter-spacing: .14em; text-indent: .14em; outline-offset: -2px; box-shadow: 0 3px 8px rgba(0, 0, 0, .3); }
+
 /* Custom smooth scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

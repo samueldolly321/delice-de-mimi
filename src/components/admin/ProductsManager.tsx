@@ -252,13 +252,14 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
                   <td className="p-3.5">
                     <button
                       onClick={() => handleToggleAvailable(p)}
+                      title={p.isAvailable ? 'Cliquer pour marquer ce plat épuisé' : 'Cliquer pour remettre ce plat en vente'}
                       className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer transition-colors ${
                         p.isAvailable
                           ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                          : 'bg-stone-100 text-stone-500 hover:bg-stone-200'
+                          : 'bg-red-100 text-red-700 hover:bg-red-200'
                       }`}
                     >
-                      {p.isAvailable ? 'En vente' : 'Désactivé'}
+                      {p.isAvailable ? 'En vente' : 'Épuisé'}
                     </button>
                   </td>
 
