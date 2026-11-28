@@ -270,11 +270,8 @@ export const Hero: React.FC<HeroProps> = ({ onOpenCustomizer, isAdmin }) => {
           );
         })}
 
-        {/* Navigation : flèches carrées noires + numéros */}
+        {/* Navigation : flèches carrées noires */}
         <div className="absolute bottom-8 right-6 sm:right-10 z-30 flex items-center gap-4">
-          <span className="font-display text-white/80 text-sm tracking-[0.2em]">
-            {String(currentIndex + 1).padStart(2, '0')} <span className="text-white/40">/ {String(slides.length).padStart(2, '0')}</span>
-          </span>
           <button
             type="button"
             onClick={(e) => {
