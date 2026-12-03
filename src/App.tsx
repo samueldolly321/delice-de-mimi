@@ -205,7 +205,7 @@ function MainLayout() {
       {/* Hero Section */}
       <main className="flex-1">
         <Hero onOpenCustomizer={handleOpenSoupCustomizer} isAdmin={isAdminLoggedIn} />
-        <ChefSection />
+        <ChefSection onOpenCustomizer={handleOpenSoupCustomizer} />
         <SoupBand onOpenCustomizer={handleOpenSoupCustomizer} />
         <FeaturedSection onOpenCustomizer={handleOpenSoupCustomizer} />
         <MenuSection

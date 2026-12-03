@@ -28,6 +28,26 @@ export type FeaturedImageFit = 'cover' | 'contain';
 export type FeaturedImageRatio = '1-1' | '4-3' | '3-2' | '16-9' | '3-4' | '4-5';
 export type FeaturedImageFocus = 'center' | 'top' | 'bottom' | 'left' | 'right';
 
+/** Bloc « Notre philosophie » (section Notre maison) : citation ou présentation d'un plat. */
+export interface PhilosophySettings {
+  mode?: 'quote' | 'dish';
+  /** Plat présenté (mode « dish »). */
+  productId?: string;
+  /** Vide = photo du plat (ou photo d'origine pour la citation). */
+  image?: string;
+  /** Petit titre (vide = « Notre philosophie »). */
+  label?: string;
+  /** Vide = nom du plat. */
+  title?: string;
+  /** Vide = description du plat, ou citation d'origine. */
+  text?: string;
+  /** Signature sous le texte. */
+  author?: string;
+  showPrice?: boolean;
+  /** Vide = « Commander ». */
+  button?: string;
+}
+
 /** Bloc « Notre coup de cœur » : un plat mis en avant au-dessus de la carte. */
 export interface FeaturedSettings {
   enabled?: boolean;
@@ -113,6 +133,8 @@ export interface HomeContent {
   mapEmbed?: string;
   /** Bloc « Notre coup de cœur ». */
   featured?: FeaturedSettings;
+  /** Bloc « Notre philosophie » de la section Notre maison. */
+  philosophy?: PhilosophySettings;
   /** Étiquettes des plats (vide = étiquettes d'origine). */
   badges?: BadgeDef[];
 }

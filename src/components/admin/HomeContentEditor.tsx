@@ -75,20 +75,12 @@ export const HomeContentEditor: React.FC<Props> = ({ value, onChange }) => {
         </p>
       </div>
 
-      <Block title="Section « Notre maison »" description="Le texte de l'histoire, le chef et la citation se modifient dans l'onglet « Le Chef ».">
+      <Block title="Section « Notre maison »" description="Le texte de l'histoire et le chef se modifient dans l'onglet « Le Chef » ; la carte « philosophie » (citation ou plat présenté) dans l'onglet « Bloc philosophie ».">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Titre de la section" value={value.aboutTitle} placeholder={D.aboutTitle} onChange={(v) => set({ aboutTitle: v })} />
           <Field label="Petit titre au-dessus de l'histoire" value={value.aboutLabel} placeholder={D.aboutLabel} onChange={(v) => set({ aboutLabel: v })} />
           <Field label="Texte du bouton" value={value.aboutButton} placeholder={D.aboutButton} onChange={(v) => set({ aboutButton: v })} />
-          <Field label="Titre de la carte « philosophie »" value={value.philosophyLabel} placeholder={D.philosophyLabel} onChange={(v) => set({ philosophyLabel: v })} />
         </div>
-        <ImageUploadInput
-          label="Photo de la carte « philosophie »"
-          value={value.philosophyImage || ''}
-          onChange={(img) => set({ philosophyImage: img })}
-          placeholder="Vide = 2ᵉ photo du diaporama"
-          helperText="Format paysage recommandé. Laissez vide pour utiliser la 2ᵉ photo du diaporama."
-        />
       </Block>
 
       <Block title="Bandeau « Soupe » (3 panneaux)" description="Le bandeau sombre entre « Notre maison » et la carte. Le bouton ouvre le composeur de soupe.">

@@ -30,11 +30,13 @@ import {
   Star,
   Tag,
   MapPin,
+  Quote,
 } from 'lucide-react';
 import { RestaurantSettings, HeroSlide, ChefInfo } from '../../types';
 import { HomeContentEditor } from './HomeContentEditor';
 import { ToppingsEditor } from './ToppingsEditor';
 import { FeaturedEditor } from './FeaturedEditor';
+import { PhilosophyEditor } from './PhilosophyEditor';
 import { BadgesEditor } from './BadgesEditor';
 import { resolveBadges } from '../../data/badges';
 import { mapEmbedUrl, mapSrc } from '../../utils/maps';
@@ -50,7 +52,7 @@ interface SettingsManagerProps {
   onRefresh: () => void;
 }
 
-type SettingsSection = 'identity' | 'notifications' | 'slides' | 'home' | 'featured' | 'badges' | 'toppings' | 'chef' | 'contact' | 'delivery' | 'loyalty' | 'social' | 'invoice' | 'security' | 'danger';
+type SettingsSection = 'identity' | 'notifications' | 'slides' | 'home' | 'featured' | 'philosophy' | 'badges' | 'toppings' | 'chef' | 'contact' | 'delivery' | 'loyalty' | 'social' | 'invoice' | 'security' | 'danger';
 
 export const SettingsManager: React.FC<SettingsManagerProps> = ({ settings, onRefresh }) => {
   const { refreshSettings, formatPrice } = useCart();
@@ -273,6 +275,7 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({ settings, onRe
     { id: 'badges', label: 'Étiquettes des plats', shortLabel: 'Étiquettes', icon: Tag },
     { id: 'toppings', label: 'Garnitures de la soupe', shortLabel: 'Garnitures', icon: Soup },
     { id: 'chef', label: 'Le Chef & Histoire', shortLabel: 'Le Chef', icon: ChefHat },
+    { id: 'philosophy', label: 'Bloc « Notre philosophie » (citation ou plat)', shortLabel: 'Bloc philosophie', icon: Quote },
     { id: 'contact', label: 'Coordonnées & Horaires', shortLabel: 'Coordonnées', icon: Phone },
     { id: 'delivery', label: 'Tarifs & Livraison', shortLabel: 'Livraison', icon: DollarSign },
     { id: 'loyalty', label: 'Programme de Fidélité', shortLabel: 'Fidélité', icon: Gift },
@@ -987,6 +990,18 @@ SMTP_FROM="Saveurs d'Asie <contact@saveursdasie.mg>"`}
         </div>
       )}
 
+      {/* BLOC « NOTRE PHILOSOPHIE » */}
+      {activeSection === 'philosophy' && (
+        <div className="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200 shadow-2xs animate-in fade-in-50 duration-150">
+          <PhilosophyEditor
+            value={formData.home?.philosophy || {}}
+            onChange={(philosophy) => setFormData({ ...formData, home: { ...(formData.home || {}), philosophy } })}
+            home={formData.home || {}}
+            chef={formData.chef}
+          />
+        </div>
+      )}
+
       {/* ÉTIQUETTES DES PLATS */}
       {activeSection === 'badges' && (
         <div className="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200 shadow-2xs animate-in fade-in-50 duration-150">
@@ -1111,29 +1126,9 @@ SMTP_FROM="Saveurs d'Asie <contact@saveursdasie.mg>"`}
                 />
               </div>
 
-              <div>
-                <label className="font-semibold text-stone-700 block mb-1">
-                  Citation / Philosophie Culinaire
-                </label>
-                <textarea
-                  rows={3}
-                  value={formData.chef?.philosophyQuote || DEFAULT_CHEF_INFO.philosophyQuote}
-                  onChange={(e) => updateChef({ philosophyQuote: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-stone-200 focus:outline-none focus:border-[#C62828]"
-                />
-              </div>
-
-              <div>
-                <label className="font-semibold text-stone-700 block mb-1">
-                  Auteur de la citation
-                </label>
-                <input
-                  type="text"
-                  value={formData.chef?.philosophyAuthor || DEFAULT_CHEF_INFO.philosophyAuthor}
-                  onChange={(e) => updateChef({ philosophyAuthor: e.target.value })}
-                  className="w-full p-2 rounded-xl border border-stone-200 focus:outline-none focus:border-[#C62828]"
-                />
-              </div>
+              <p className="text-[11px] text-stone-500">
+                La citation de la maison se modifie dans l'onglet « Bloc philosophie » (où l'on peut aussi présenter un plat à la place).
+              </p>
 
               <div>
                 <label className="font-semibold text-stone-700 block mb-2">

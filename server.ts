@@ -833,6 +833,22 @@ async function startServer() {
         home.featured = featured;
       }
 
+      // Bloc « Notre philosophie » (citation ou plat présenté)
+      if (h.philosophy && typeof h.philosophy === 'object') {
+        const p = h.philosophy as Record<string, unknown>;
+        home.philosophy = {
+          mode: p.mode === 'dish' ? 'dish' : 'quote',
+          productId: sanitizeText(p.productId, 80),
+          image: sanitizeImage(p.image),
+          label: sanitizeText(p.label, 80),
+          title: sanitizeText(p.title, 120),
+          text: sanitizeText(p.text, 1500),
+          author: sanitizeText(p.author, 120),
+          showPrice: p.showPrice !== false,
+          button: sanitizeText(p.button, 40),
+        };
+      }
+
       // Étiquettes des plats
       if (Array.isArray(h.badges)) {
         const seen = new Set<string>();
