@@ -1,10 +1,10 @@
 import { Order, PaymentMethod, PaymentStatus } from '../types';
 
 /** Moyens de paiement réglés en ligne (le serveur suit le paiement). */
-export const ONLINE_PAYMENT_METHODS: PaymentMethod[] = ['mvola', 'card'];
+export const ONLINE_PAYMENT_METHODS: PaymentMethod[] = ['mvola'];
 
 export function isOnlinePayment(method?: string): boolean {
-  return method === 'mvola' || method === 'card';
+  return method === 'mvola';
 }
 
 /** Nom lisible du moyen de paiement (emails, factures, admin). */
@@ -12,8 +12,6 @@ export function paymentMethodLabel(method?: string): string {
   switch (method) {
     case 'mvola':
       return 'MVola (paiement en ligne)';
-    case 'card':
-      return 'Carte bancaire (paiement en ligne)';
     case 'mobile_money':
       return 'Mobile Money (MVola / Orange / Airtel)';
     case 'pay_on_site':

@@ -62,13 +62,7 @@ async function startServer() {
   // Limit body size to prevent memory exhaustion / DoS payloads.
   // Les images sont importées en base64 (data URL) : une limite trop
   // basse rejette silencieusement les mises à jour de paramètres/plats.
-  app.use(express.json({
-    limit: '25mb',
-    // Notifications Papi : la signature se vérifie sur le corps brut, avant lecture du JSON.
-    verify: (req, _res, buf) => {
-      if ((req as Request).url?.startsWith('/api/payments/papi/')) (req as any).rawBody = Buffer.from(buf);
-    },
-  }));
+  app.use(express.json({ limit: '25mb' }));
 
   // ===================== 2. RATE LIMITING MIDDLEWARE =====================
   const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
@@ -458,12 +452,11 @@ async function startServer() {
     // Paiement en ligne : seulement si le moyen est activé ; un jeton secret permet au client de suivre son paiement.
     let safePaymentMethod: PaymentMethod =
       paymentMethod === 'pay_on_site' || paymentMethod === 'mobile_money' ? paymentMethod : 'cash_on_delivery';
-    if (paymentMethod === 'mvola' || paymentMethod === 'card') {
-      const state = paymentMethod === 'mvola' ? payments.mvolaState() : payments.papiState();
-      if (state === 'off') return res.status(400).json({ error: 'Ce moyen de paiement n’est pas disponible pour le moment.' });
+    if (paymentMethod === 'mvola') {
+      if (payments.mvolaState() === 'off') return res.status(400).json({ error: 'Ce moyen de paiement n’est pas disponible pour le moment.' });
       safePaymentMethod = paymentMethod;
     }
-    const paymentToken = safePaymentMethod === 'mvola' || safePaymentMethod === 'card' ? crypto.randomBytes(24).toString('hex') : undefined;
+    const paymentToken = safePaymentMethod === 'mvola' ? crypto.randomBytes(24).toString('hex') : undefined;
 
     const newOrder = await store.createOrder({
       customer: safeCustomer,
@@ -990,7 +983,7 @@ async function startServer() {
     res.json({ success: true, message: 'Message supprimé' });
   }));
 
-  // ===================== PAIEMENT EN LIGNE (MVola / carte via Papi) =====================
+  // ===================== PAIEMENT EN LIGNE (MVola) =====================================
   const tokenMatches = (given: unknown, expected?: string) =>
     typeof given === 'string' && !!expected && given.length === expected.length &&
     crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
@@ -1018,14 +1011,12 @@ async function startServer() {
   // Interroge l'opérateur (au plus toutes les 4 s par commande) et enregistre le résultat.
   const lastPaymentCheck = new Map<string, number>();
   const refreshPayment = async (o: Order): Promise<Order> => {
-    if (o.paymentStatus !== 'pending' || !o.paymentReference) return o;
+    if (o.paymentStatus !== 'pending' || !o.paymentReference || o.paymentMethod !== 'mvola') return o;
     const last = lastPaymentCheck.get(o.id) || 0;
     if (Date.now() - last < 4000) return o;
     lastPaymentCheck.set(o.id, Date.now());
     try {
-      const result = o.paymentMethod === 'mvola'
-        ? await payments.mvolaStatus(o.paymentReference, o.paymentUpdatedAt)
-        : o.paymentSimulated ? { status: 'paid' as const } : await payments.cardStatus(o.id);
+      const result = await payments.mvolaStatus(o.paymentReference, o.paymentUpdatedAt);
       if (result.status === 'pending') return o;
       const updated = await store.updateOrderPayment(o.id, {
         paymentStatus: result.status,
@@ -1073,42 +1064,6 @@ async function startServer() {
     }
   }));
 
-  // Le client choisit la carte : création de la page de paiement sécurisée Papi.
-  app.post('/api/orders/:id/payment/card', rateLimit(6, 60000, 'Trop de demandes de paiement. Patientez une minute.'), asyncHandler(async (req: Request, res: Response) => {
-    const state = await loadPayableOrder(req, res);
-    if (!state) return;
-    const o = state.order;
-    if (o.paymentMethod !== 'card') return res.status(400).json({ error: 'Cette commande n’est pas réglée par carte.' });
-    if (o.paymentStatus === 'paid') return res.json({ ...publicPayment(o), paymentLink: null });
-    const base = siteUrl(req);
-    const back = (result: string) => `${base}/?paiement=${result}&commande=${encodeURIComponent(o.id)}&jeton=${state.paymentToken}`;
-    try {
-      const amount = o.paymentAmount ?? o.total;
-      const started = await payments.cardStart({
-        orderId: o.id,
-        amount,
-        clientName: o.customer.fullName,
-        email: o.customer.email || undefined,
-        phone: o.customer.phone || undefined,
-        successUrl: back('retour'),
-        failureUrl: back('retour'),
-        notificationUrl: `${base}/api/payments/papi/notify`,
-      });
-      lastPaymentCheck.delete(o.id);
-      const updated = await store.updateOrderPayment(o.id, {
-        paymentStatus: started.simulated ? 'paid' : 'pending',
-        paymentAmount: amount,
-        paymentReference: o.id,
-        paymentTransactionId: started.simulated ? 'SIMU-CARTE' : started.notificationToken ? `nt:${started.notificationToken}` : null,
-        paymentMessage: null,
-        paymentSimulated: started.simulated,
-      });
-      res.json({ ...publicPayment(updated || o), paymentLink: started.paymentLink });
-    } catch (err: any) {
-      res.status(502).json({ error: err?.message || 'Paiement par carte momentanément indisponible.' });
-    }
-  }));
-
   // État du paiement (le site l'interroge pendant que le client valide).
   app.get('/api/orders/:id/payment', rateLimit(60, 60000), asyncHandler(async (req: Request, res: Response) => {
     const state = await loadPayableOrder(req, res);
@@ -1141,23 +1096,6 @@ async function startServer() {
   });
   app.put('/api/payments/mvola/callback/:id', mvolaCallback);
   app.post('/api/payments/mvola/callback/:id', mvolaCallback);
-
-  // Notification signée de Papi (paiement par carte).
-  app.post('/api/payments/papi/notify', asyncHandler(async (req: Request, res: Response) => {
-    if (!payments.papiSignatureValid((req as any).rawBody, req.header('x-papi-signature'))) {
-      return res.status(401).json({ error: 'Signature invalide' });
-    }
-    const ref = String(req.body?.merchantPaymentReference || '');
-    const state = ref ? await store.getOrderPaymentState(ref) : null;
-    if (!state || state.order.paymentMethod !== 'card') return res.json({ received: true });
-    const expectedToken = state.order.paymentTransactionId?.startsWith('nt:') ? state.order.paymentTransactionId.slice(3) : '';
-    if (expectedToken && req.body?.notificationToken !== expectedToken) {
-      return res.status(400).json({ error: 'Notification inattendue' });
-    }
-    lastPaymentCheck.delete(state.order.id);
-    await refreshPayment(state.order); // confirmation lue directement auprès de Papi
-    res.json({ received: true });
-  }));
 
   // ===================== 5. SEO : robots.txt, sitemap.xml, pages =====================
   // Adresse publique du site : APP_URL si défini, sinon déduite de la requête.

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, CreditCard, Loader2, Smartphone, AlertCircle, X, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Loader2, Smartphone, AlertCircle } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { PaymentInfo, PaymentProviderState, getPaymentConfig, paymentsApi } from '../services/payments';
 import { normalizeMvolaNumber } from '../utils/payment';
@@ -7,7 +7,7 @@ import { normalizeMvolaNumber } from '../utils/payment';
 interface OnlinePaymentProps {
   orderId: string;
   token: string;
-  method: 'mvola' | 'card';
+  method: 'mvola';
   amount: number;
   customerPhone?: string;
   /** Livraison à régler en plus au livreur (frais fixés après la commande). */
@@ -29,9 +29,8 @@ export const TestModeNotice: React.FC<{ state: PaymentProviderState }> = ({ stat
   ) : null;
 
 /**
- * Paiement en ligne d'une commande déjà enregistrée :
- *  - MVola : demande envoyée sur le téléphone du client, qui valide avec son code secret ;
- *  - carte : redirection vers la page de paiement sécurisée Papi.
+ * Paiement en ligne d'une commande déjà enregistrée (MVola) :
+ * demande envoyée sur le téléphone du client, qui valide avec son code secret.
  * L'état est toujours confirmé par le serveur (jamais par le navigateur seul).
  */
 export const OnlinePayment: React.FC<OnlinePaymentProps> = ({ orderId, token, method, amount, customerPhone, deliveryFeeLater, onChange }) => {
@@ -51,7 +50,7 @@ export const OnlinePayment: React.FC<OnlinePaymentProps> = ({ orderId, token, me
   };
 
   useEffect(() => {
-    getPaymentConfig().then((c) => setMode(method === 'mvola' ? c.mvola : c.card));
+    getPaymentConfig().then((c) => setMode(c.mvola));
     paymentsApi.status(orderId, token).then(update).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId, token, method]);
@@ -98,23 +97,6 @@ export const OnlinePayment: React.FC<OnlinePaymentProps> = ({ orderId, token, me
     }
   };
 
-  const payCard = async () => {
-    setError('');
-    setBusy(true);
-    try {
-      const res = await paymentsApi.startCard(orderId, token);
-      if (res.paymentLink) {
-        window.location.href = res.paymentLink;
-        return;
-      }
-      update(res);
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const payOffline = async () => {
     setError('');
     setBusy(true);
@@ -128,7 +110,7 @@ export const OnlinePayment: React.FC<OnlinePaymentProps> = ({ orderId, token, me
   };
 
   // Le client a choisi de payer à la livraison / sur place.
-  if (info && info.paymentMethod !== 'mvola' && info.paymentMethod !== 'card') {
+  if (info && info.paymentMethod !== 'mvola') {
     return (
       <div className="p-4 rounded-2xl border border-stone-200 bg-stone-50 text-xs text-stone-700">
         C'est noté : vous réglerez votre commande <strong>{info.paymentMethod === 'pay_on_site' ? 'sur place' : 'à la livraison'}</strong>.
@@ -143,7 +125,7 @@ export const OnlinePayment: React.FC<OnlinePaymentProps> = ({ orderId, token, me
         <div>
           <p className="font-bold text-emerald-900 text-sm">Paiement reçu : {formatPrice(toPay)}</p>
           <p className="text-emerald-700 mt-0.5">
-            {method === 'mvola' ? 'Payé avec MVola.' : 'Payé par carte bancaire.'} Merci ! Votre commande est transmise en cuisine.
+            Payé avec MVola. Merci ! Votre commande est transmise en cuisine.
             {info?.simulated ? ' (simulation)' : ''}
           </p>
         </div>
@@ -155,8 +137,8 @@ export const OnlinePayment: React.FC<OnlinePaymentProps> = ({ orderId, token, me
     <div className="p-4 rounded-2xl border-2 border-[#111111] bg-white text-xs space-y-3">
       <div className="flex items-center justify-between gap-3">
         <span className="font-bold text-sm text-[#1F1F1F] flex items-center gap-2">
-          {method === 'mvola' ? <Smartphone className="w-4 h-4 text-[#C62828]" /> : <CreditCard className="w-4 h-4 text-[#C62828]" />}
-          {method === 'mvola' ? 'Payer avec MVola' : 'Payer par carte bancaire'}
+          <Smartphone className="w-4 h-4 text-[#C62828]" />
+          Payer avec MVola
         </span>
         <span className="font-serif text-base font-bold text-[#111111]">{formatPrice(toPay)}</span>
       </div>
@@ -169,7 +151,7 @@ export const OnlinePayment: React.FC<OnlinePaymentProps> = ({ orderId, token, me
         </p>
       )}
 
-      {method === 'mvola' && waiting ? (
+      {waiting ? (
         <div className="flex items-start gap-3 p-3 rounded-xl bg-stone-50 border border-stone-200">
           <Loader2 className="w-5 h-5 animate-spin text-[#C62828] shrink-0" />
           <div>
@@ -179,7 +161,7 @@ export const OnlinePayment: React.FC<OnlinePaymentProps> = ({ orderId, token, me
             </p>
           </div>
         </div>
-      ) : method === 'mvola' ? (
+      ) : (
         <div className="space-y-2">
           <label className="block font-semibold text-stone-700">Votre numéro MVola</label>
           <div className="flex gap-2">
@@ -206,22 +188,6 @@ export const OnlinePayment: React.FC<OnlinePaymentProps> = ({ orderId, token, me
               : 'Vous recevrez une demande de paiement sur ce téléphone : validez-la avec votre code secret MVola. Aucuns frais pour vous.'}
           </p>
         </div>
-      ) : (
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={payCard}
-            disabled={busy}
-            className="w-full bg-[#C62828] hover:bg-[#8E1B1B] text-white py-3 rounded-xl font-bold text-sm disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
-          >
-            <CreditCard className="w-4 h-4" />
-            {busy ? 'Ouverture…' : `Payer ${formatPrice(toPay)} par carte`}
-          </button>
-          <p className="text-stone-500 flex items-start gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-600" />
-            Vous allez être redirigé vers la page de paiement sécurisée de notre partenaire Papi (Visa, Mastercard). Vos données de carte ne passent jamais par notre site.
-          </p>
-        </div>
       )}
 
       {error && <p className="text-red-700 font-semibold">{error}</p>}
@@ -233,76 +199,6 @@ export const OnlinePayment: React.FC<OnlinePaymentProps> = ({ orderId, token, me
       <button type="button" onClick={payOffline} disabled={busy || waiting} className="text-stone-500 underline hover:text-stone-800 disabled:opacity-50 cursor-pointer">
         Je préfère payer à la livraison / sur place
       </button>
-    </div>
-  );
-};
-
-/**
- * Retour de la page de paiement par carte (…/?paiement=retour&commande=…&jeton=…) :
- * affiche le résultat confirmé par le serveur.
- */
-export const PaymentReturnNotice: React.FC = () => {
-  const { formatPrice } = useCart();
-  const [params] = useState(() => new URLSearchParams(window.location.search));
-  const orderId = params.get('commande') || '';
-  const token = params.get('jeton') || '';
-  const active = params.get('paiement') === 'retour' && !!orderId && !!token;
-  const [info, setInfo] = useState<PaymentInfo | null>(null);
-  const [open, setOpen] = useState(active);
-
-  useEffect(() => {
-    if (!active) return;
-    // On retire les paramètres de l'adresse (le jeton ne doit pas rester visible).
-    window.history.replaceState({}, '', window.location.pathname);
-    let tries = 0;
-    let timer = 0;
-    const check = async () => {
-      try {
-        const next = await paymentsApi.status(orderId, token);
-        setInfo(next);
-        if (next.paymentStatus === 'pending' && tries++ < 15) timer = window.setTimeout(check, POLL_MS);
-      } catch {
-        setInfo({ orderId, paymentMethod: 'card', paymentStatus: 'failed', amount: 0, message: 'Commande introuvable.', simulated: false });
-      }
-    };
-    check();
-    return () => window.clearTimeout(timer);
-  }, [active, orderId, token]);
-
-  if (!open) return null;
-  const s = info?.paymentStatus;
-
-  return (
-    <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 relative text-sm">
-        <button onClick={() => setOpen(false)} className="absolute right-4 top-4 text-stone-400 hover:text-stone-700 cursor-pointer" aria-label="Fermer">
-          <X className="w-5 h-5" />
-        </button>
-        <p className="text-xs font-mono text-stone-500">{orderId}</p>
-        {!info || s === 'pending' ? (
-          <div className="mt-3 flex items-center gap-3">
-            <Loader2 className="w-6 h-6 animate-spin text-[#C62828]" />
-            <p className="font-bold">Vérification de votre paiement…</p>
-          </div>
-        ) : s === 'paid' ? (
-          <div className="mt-3">
-            <CheckCircle2 className="w-10 h-10 text-emerald-600" />
-            <p className="mt-2 text-lg font-bold">Paiement reçu, merci !</p>
-            <p className="text-stone-600 mt-1">
-              {formatPrice(info.amount)} réglés {info.paymentMethod === 'mvola' ? 'avec MVola' : 'par carte'}. Votre commande est transmise en cuisine.
-            </p>
-          </div>
-        ) : (
-          <div className="mt-3">
-            <AlertCircle className="w-10 h-10 text-red-600" />
-            <p className="mt-2 text-lg font-bold">Le paiement n'a pas abouti</p>
-            <p className="text-stone-600 mt-1">{info.message || 'Aucun montant n’a été prélevé.'}</p>
-            <div className="mt-4">
-              <OnlinePayment orderId={orderId} token={token} method="card" amount={info.amount} onChange={setInfo} />
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 };

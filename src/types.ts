@@ -160,7 +160,7 @@ export interface CustomerInfo {
 }
 
 export type DeliveryType = 'delivery' | 'takeaway' | 'pickup';
-export type PaymentMethod = 'cash_on_delivery' | 'pay_on_site' | 'mobile_money' | 'mvola' | 'card';
+export type PaymentMethod = 'cash_on_delivery' | 'pay_on_site' | 'mobile_money' | 'mvola';
 
 /** Suivi d'un paiement en ligne (MVola ou carte). */
 export type PaymentStatus = 'pending' | 'paid' | 'failed';

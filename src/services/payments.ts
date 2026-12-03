@@ -5,7 +5,6 @@ export type PaymentProviderState = 'live' | 'sandbox' | 'simulation' | 'off';
 
 export interface PaymentConfig {
   mvola: PaymentProviderState;
-  card: PaymentProviderState;
 }
 
 export interface PaymentInfo {
@@ -15,7 +14,6 @@ export interface PaymentInfo {
   amount: number;
   message: string | null;
   simulated: boolean;
-  paymentLink?: string | null;
 }
 
 let configPromise: Promise<PaymentConfig> | null = null;
@@ -25,8 +23,8 @@ export function getPaymentConfig(): Promise<PaymentConfig> {
   if (!configPromise) {
     configPromise = fetch('/api/public-config')
       .then((r) => (r.ok ? r.json() : {}))
-      .then((d: any) => ({ mvola: d?.payments?.mvola || 'off', card: d?.payments?.card || 'off' }))
-      .catch(() => ({ mvola: 'off', card: 'off' }) as PaymentConfig);
+      .then((d: any) => ({ mvola: d?.payments?.mvola || 'off' }))
+      .catch(() => ({ mvola: 'off' }) as PaymentConfig);
   }
   return configPromise;
 }
@@ -44,8 +42,6 @@ export const paymentsApi = {
   status: (orderId: string, token: string) => call(`/api/orders/${enc(orderId)}/payment?token=${enc(token)}`),
   startMvola: (orderId: string, token: string, phone: string) =>
     call(`/api/orders/${enc(orderId)}/payment/mvola`, { method: 'POST', body: JSON.stringify({ token, phone }) }),
-  startCard: (orderId: string, token: string) =>
-    call(`/api/orders/${enc(orderId)}/payment/card`, { method: 'POST', body: JSON.stringify({ token }) }),
   payOffline: (orderId: string, token: string) =>
     call(`/api/orders/${enc(orderId)}/payment/offline`, { method: 'POST', body: JSON.stringify({ token }) }),
 };

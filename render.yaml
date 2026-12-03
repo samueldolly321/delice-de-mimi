@@ -61,7 +61,3 @@ services:
         sync: false
       - key: MVOLA_PARTNER_NAME
         sync: false
-      - key: PAPI_API_KEY
-        sync: false
-      - key: PAPI_WEBHOOK_SECRET
-        sync: false

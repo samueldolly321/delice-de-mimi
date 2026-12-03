@@ -1,10 +1,9 @@
 /**
- * Paiement en ligne : MVola (API Merchant Pay, en direct) et carte bancaire (passerelle Papi).
+ * Paiement en ligne : MVola (API Merchant Pay, en direct).
  *
  * Tout se règle par variables d'environnement (jamais dans le code ni dans la base) :
  *   MVola : MVOLA_CONSUMER_KEY, MVOLA_CONSUMER_SECRET, MVOLA_MERCHANT_NUMBER, MVOLA_PARTNER_NAME,
  *           MVOLA_ENV = sandbox (défaut) | production
- *   Papi  : PAPI_API_KEY, PAPI_WEBHOOK_SECRET (secret « pwhsec_… » des notifications)
  *   Test  : PAYMENT_SIMULATION=true → sans identifiants, simule les paiements (hors production uniquement)
  *
  * ⚠️ API MVola : écrite d'après la spécification Merchant Pay connue (portail développeur MVola
@@ -160,96 +159,7 @@ export async function mvolaStatus(reference: string, startedAt?: string): Promis
   return { status: 'pending' };
 }
 
-// ============================================================ Papi (carte bancaire)
-
-const PAPI_LINKS = 'https://app.papi.mg/engine/api/payment-links';
-
-export function papiState(): ProviderState {
-  if ((process.env.PAPI_API_KEY || '').trim()) return 'live';
-  return simulationAllowed ? 'simulation' : 'off';
-}
-
-export interface CardStartResult {
-  paymentLink: string;
-  notificationToken?: string;
-  simulated: boolean;
-}
-
-/** Crée la page de paiement sécurisée Papi ; le client y est redirigé pour saisir sa carte. */
-export async function cardStart(opts: {
-  orderId: string;
-  amount: number;
-  clientName: string;
-  email?: string;
-  phone?: string;
-  successUrl: string;
-  failureUrl: string;
-  notificationUrl: string;
-}): Promise<CardStartResult> {
-  const state = papiState();
-  if (state === 'off') throw new Error('Le paiement par carte n’est pas activé.');
-  if (state === 'simulation') return { paymentLink: opts.successUrl + '&simulation=1', simulated: true };
-  if (opts.amount < 300) throw new Error('Montant trop faible pour un paiement par carte (minimum 300 Ar).');
-
-  const res = await fetch(PAPI_LINKS, {
-    method: 'POST',
-    headers: { Token: (process.env.PAPI_API_KEY || '').trim(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      clientName: opts.clientName.slice(0, 100) || 'Client',
-      amount: Math.round(opts.amount),
-      reference: opts.orderId,
-      description: `Commande ${opts.orderId}`.slice(0, 255),
-      successUrl: opts.successUrl,
-      failureUrl: opts.failureUrl,
-      notificationUrl: opts.notificationUrl,
-      validDuration: 1,
-      payerEmail: opts.email || undefined,
-      payerPhone: opts.phone || undefined,
-    }),
-    signal: AbortSignal.timeout(30_000),
-  });
-  const data: any = await res.json().catch(() => ({}));
-  const link = data?.data?.paymentLink;
-  if (!res.ok || !link) {
-    console.error('[Papi] Création du lien refusée', res.status, JSON.stringify(data).slice(0, 500));
-    throw new Error('Le paiement par carte est momentanément indisponible. Réessayez ou choisissez un autre moyen de paiement.');
-  }
-  return { paymentLink: String(link), notificationToken: data.data.notificationToken ? String(data.data.notificationToken) : undefined, simulated: false };
-}
-
-/** État d'un paiement Papi, lu directement auprès de Papi. */
-export async function cardStatus(orderId: string): Promise<ProviderStatus> {
-  const res = await fetch(`${PAPI_LINKS}/${encodeURIComponent(orderId)}`, {
-    headers: { Token: (process.env.PAPI_API_KEY || '').trim() },
-    signal: AbortSignal.timeout(20_000),
-  });
-  const data: any = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`Papi : état indisponible (HTTP ${res.status}).`);
-  const d = data?.data || {};
-  if (d.paymentStatus === 'SUCCESS' || d.linkStatus === 'PAID') {
-    return { status: 'paid', transactionId: d.papiPaymentReference ? String(d.papiPaymentReference) : undefined };
-  }
-  if (d.paymentStatus === 'FAILED') return { status: 'failed', message: d.message ? String(d.message).slice(0, 200) : 'Paiement par carte refusé.' };
-  if (d.linkStatus === 'EXPIRED' || d.linkStatus === 'DISABLED') return { status: 'failed', message: 'La page de paiement a expiré.' };
-  return { status: 'pending' };
-}
-
-/**
- * Vérifie la signature d'une notification Papi (en-tête X-Papi-Signature : « t=<secondes>,v1=<hex> »).
- * Message signé = t + "." + corps brut ; HMAC-SHA256 avec le secret complet (préfixe pwhsec_ compris).
- */
-export function papiSignatureValid(rawBody: Buffer | undefined, header: string | undefined): boolean {
-  const secret = (process.env.PAPI_WEBHOOK_SECRET || '').trim();
-  if (!secret || !rawBody || !header) return false;
-  const parts = Object.fromEntries(header.split(',').map((p) => p.trim().split('=') as [string, string]));
-  const t = Number(parts.t);
-  if (!Number.isFinite(t) || Math.abs(Date.now() / 1000 - t) > 300) return false;
-  const expected = crypto.createHmac('sha256', Buffer.from(secret, 'utf8')).update(`${parts.t}.`).update(rawBody).digest('hex');
-  const given = String(parts.v1 || '');
-  return given.length === expected.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-}
-
 /** Ce que le site peut afficher au client : moyens disponibles et mode (test / simulation). */
 export function publicPaymentConfig() {
-  return { mvola: mvolaState(), card: papiState() };
+  return { mvola: mvolaState() };
 }

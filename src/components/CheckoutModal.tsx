@@ -88,7 +88,7 @@ export const CheckoutModal: React.FC = () => {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [termsError, setTermsError] = useState(false);
   // Moyens de paiement en ligne activés sur le serveur (MVola, carte)
-  const [payConfig, setPayConfig] = useState<PaymentConfig>({ mvola: 'off', card: 'off' });
+  const [payConfig, setPayConfig] = useState<PaymentConfig>({ mvola: 'off' });
   const [paidOnline, setPaidOnline] = useState(false);
   useEffect(() => {
     getPaymentConfig().then(setPayConfig);
@@ -205,11 +205,11 @@ export const CheckoutModal: React.FC = () => {
               <OnlinePayment
                 orderId={activeOrderConfirmation.id}
                 token={activeOrderConfirmation.paymentToken}
-                method={activeOrderConfirmation.paymentMethod as 'mvola' | 'card'}
+                method="mvola"
                 amount={activeOrderConfirmation.paymentAmount ?? activeOrderConfirmation.total}
                 customerPhone={activeOrderConfirmation.customer.phone}
                 deliveryFeeLater={activeOrderConfirmation.deliveryType === 'delivery' && !activeOrderConfirmation.loyaltyReward?.includes('delivery') && !isFreeDelivery}
-                onChange={(p) => setPaidOnline(p.paymentStatus === 'paid' || (p.paymentMethod !== 'mvola' && p.paymentMethod !== 'card'))}
+                onChange={(p) => setPaidOnline(p.paymentStatus === 'paid' || p.paymentMethod !== 'mvola')}
               />
             )}
 
@@ -619,24 +619,6 @@ export const CheckoutModal: React.FC = () => {
                 </button>
               )}
 
-              {payConfig.card !== 'off' && (
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('card')}
-                  className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all ${
-                    paymentMethod === 'card'
-                      ? 'border-[#111111] bg-white ring-2 ring-[#111111]/10'
-                      : 'border-[#E6DECF] bg-white/60 text-stone-600'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <CreditCard className="w-4 h-4 text-[#C62828]" />
-                    <span className="text-xs font-bold text-[#1F1F1F]">Carte bancaire</span>
-                  </div>
-                  <span className="text-[10px] text-stone-500">Visa / Mastercard, en ligne</span>
-                </button>
-              )}
-
               <button
                 type="button"
                 onClick={() => setPaymentMethod('cash_on_delivery')}
@@ -688,11 +670,9 @@ export const CheckoutModal: React.FC = () => {
 
             {isOnlinePayment(paymentMethod) && (
               <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs space-y-2">
-                <TestModeNotice state={paymentMethod === 'mvola' ? payConfig.mvola : payConfig.card} />
+                <TestModeNotice state={payConfig.mvola} />
                 <p className="text-stone-600">
-                  {paymentMethod === 'mvola'
-                    ? 'Après validation de la commande, vous recevrez une demande de paiement MVola sur votre téléphone : il suffit de la confirmer avec votre code secret.'
-                    : 'Après validation de la commande, vous serez redirigé vers la page de paiement sécurisée (Visa, Mastercard).'}
+                  Après validation de la commande, vous recevrez une demande de paiement MVola sur votre téléphone : il suffit de la confirmer avec votre code secret.
                   {deliveryType === 'delivery' && !isFreeDelivery && !willGetLoyaltyFreeDelivery ? ' Le paiement en ligne règle vos plats ; les frais de livraison se règlent au livreur.' : ''}
                 </p>
               </div>
