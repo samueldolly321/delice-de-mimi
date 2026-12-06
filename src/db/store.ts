@@ -57,6 +57,7 @@ let fileMessages: ContactMessage[] = [...INITIAL_MESSAGES];
 let fileOrderCounter = 1025;
 let fileMessageCounter = 102;
 let fileAdminUser: { id: string; email: string; passwordHash: string } | null = null;
+let fileVisits: Record<string, { visitors: number; views: number }> = {};
 
 const loadFileStore = () => {
   try {
@@ -72,6 +73,7 @@ const loadFileStore = () => {
       if (parsed.orderCounter) fileOrderCounter = parsed.orderCounter;
       if (parsed.messageCounter) fileMessageCounter = parsed.messageCounter;
       if (parsed.adminUser) fileAdminUser = parsed.adminUser;
+      if (parsed.visits && typeof parsed.visits === 'object') fileVisits = parsed.visits;
     }
   } catch (e) {
     console.error('Erreur chargement store JSON local:', e);
@@ -93,6 +95,7 @@ const persistFileStore = () => {
           orderCounter: fileOrderCounter,
           messageCounter: fileMessageCounter,
           adminUser: fileAdminUser,
+          visits: fileVisits,
         },
         null,
         2
@@ -1205,4 +1208,55 @@ export async function changeAdminPassword(email: string, currentPassword: string
     persistFileStore();
   }
   return true;
+}
+
+// ============================================================================
+//  STATISTIQUES : compteur de visites (visiteurs et pages vues par jour)
+// ============================================================================
+
+export interface DayVisits {
+  visitors: number;
+  views: number;
+}
+
+/** Enregistre une page vue et, si c'est la première du jour pour ce navigateur, un visiteur. */
+export async function recordVisit(day: string, newVisitor: boolean): Promise<void> {
+  const n = newVisitor ? 1 : 0;
+  if (db) {
+    await db
+      .insert(schema.siteVisits)
+      .values({ day, visitors: n, views: 1 })
+      .onConflictDoUpdate({
+        target: schema.siteVisits.day,
+        set: {
+          visitors: sql`${schema.siteVisits.visitors} + ${n}`,
+          views: sql`${schema.siteVisits.views} + 1`,
+        },
+      });
+    return;
+  }
+  const cur = fileVisits[day] || { visitors: 0, views: 0 };
+  fileVisits[day] = { visitors: cur.visitors + n, views: cur.views + 1 };
+  persistFileStore();
+}
+
+/** Visites par jour entre deux dates incluses ('AAAA-MM-JJ'), et premier jour compté. */
+export async function getVisits(from: string, to: string): Promise<{ days: Record<string, DayVisits>; since: string | null }> {
+  const days: Record<string, DayVisits> = {};
+  let since: string | null = null;
+  if (db) {
+    const rows = await db
+      .select()
+      .from(schema.siteVisits)
+      .where(sql`${schema.siteVisits.day} >= ${from} and ${schema.siteVisits.day} <= ${to}`);
+    for (const r of rows) days[r.day] = { visitors: r.visitors, views: r.views };
+    const [first] = await db.select({ day: sql<string>`min(${schema.siteVisits.day})` }).from(schema.siteVisits);
+    since = first?.day || null;
+  } else {
+    for (const [d, v] of Object.entries(fileVisits)) {
+      if (d >= from && d <= to) days[d] = v;
+      if (!since || d < since) since = d;
+    }
+  }
+  return { days, since };
 }

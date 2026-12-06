@@ -43,7 +43,7 @@ export const FeaturedEditor: React.FC<Props> = ({ value, onChange }) => {
 
   const v = { ...DEFAULT_FEATURED, ...value };
   const set = (patch: Partial<FeaturedSettings>) => onChange({ ...v, ...patch });
-  const product = pickFeaturedProduct(products, v.productId);
+  const product = pickFeaturedProduct(products, v.productId, v.bestProductId);
   const isCover = v.imageFit === 'cover';
 
   return (
@@ -64,6 +64,7 @@ export const FeaturedEditor: React.FC<Props> = ({ value, onChange }) => {
           <label className={labelCls}>Plat mis en avant</label>
           <select value={v.productId} onChange={(e) => set({ productId: e.target.value })} className={inputCls}>
             <option value="">Automatique (Spécialité du chef, sinon Populaire)</option>
+            <option value="__best__">Le plus vendu (30 derniers jours, change tout seul)</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} — {p.categoryName}{p.isAvailable ? '' : ' (épuisé)'}

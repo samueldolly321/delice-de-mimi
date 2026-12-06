@@ -179,3 +179,12 @@ export const adminUsers = pgTable('admin_users', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
+
+/**
+ * Compteur de visites du site : deux nombres par jour (heure de Madagascar), aucune donnée personnelle.
+ */
+export const siteVisits = pgTable('site_visits', {
+  day: text('day').primaryKey(), // 'AAAA-MM-JJ'
+  visitors: integer('visitors').default(0).notNull(),
+  views: integer('views').default(0).notNull(),
+});

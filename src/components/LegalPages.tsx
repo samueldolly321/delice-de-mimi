@@ -142,6 +142,11 @@ export const LegalPage: React.FC<{ kind: LegalPageKind }> = ({ kind }) => {
                   date et nombre de personnes, votre message.
                 </>,
                 <>
+                  <strong className="text-ink">Compteur de visites du site :</strong> nombre de visiteurs et de pages vues
+                  par jour, sans cookie et sans aucune donnée permettant de vous identifier (votre navigateur retient
+                  seulement la date de votre dernière visite).
+                </>,
+                <>
                   <strong className="text-ink">Mesure d'audience (seulement avec votre accord) :</strong> pages vues, type
                   d'appareil, ville approximative, de façon anonymisée.
                 </>,

@@ -29,7 +29,7 @@ export const FeaturedSection: React.FC<FeaturedSectionProps> = ({ onOpenCustomiz
     return () => window.removeEventListener('saveurs_products_updated', load);
   }, []);
 
-  const product = pickFeaturedProduct(products, f.productId);
+  const product = pickFeaturedProduct(products, f.productId, settings?.home?.featured?.bestProductId);
   if (!f.enabled || !product) return null;
 
   const title = f.title.trim() || product.name;

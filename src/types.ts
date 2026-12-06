@@ -51,8 +51,10 @@ export interface PhilosophySettings {
 /** Bloc « Notre coup de cœur » : un plat mis en avant au-dessus de la carte. */
 export interface FeaturedSettings {
   enabled?: boolean;
-  /** Plat mis en avant ('' = choix automatique : Spécialité du chef, sinon Populaire). */
+  /** Plat mis en avant ('' = choix automatique : Spécialité du chef, sinon Populaire ; '__best__' = le plus vendu des 30 derniers jours). */
   productId?: string;
+  /** Calculé par le serveur (jamais enregistré) : plat le plus vendu quand productId = '__best__'. */
+  bestProductId?: string;
   sectionTitle?: string;
   sectionIntro?: string;
   label?: string;

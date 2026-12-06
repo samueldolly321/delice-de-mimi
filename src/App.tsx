@@ -262,6 +262,10 @@ const LEGAL_PAGES: LegalPageKind[] = ['confidentialite', 'conditions-generales',
 /** Choisit la page à afficher selon l'adresse (le serveur renvoie 404 pour les adresses inconnues). */
 function PageRouter() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  // Compteur de visites des statistiques (pas sur l'administration).
+  useEffect(() => {
+    if (path !== '/admin-user') api.recordVisit();
+  }, []);
   if (path === '/' || path === '/admin-user') return <MainLayout />;
   const legal = LEGAL_PAGES.find((p) => path === `/${p}`);
   if (legal) return <LegalPage kind={legal} />;

@@ -17,6 +17,7 @@ import {
   Clock,
   Tag,
   MessageSquare,
+  BarChart3,
 } from 'lucide-react';
 import { Product, Category, Order, Customer, RestaurantSettings, ContactMessage } from '../../types';
 import { api } from '../../services/api';
@@ -27,13 +28,14 @@ import { CategoriesManager } from './CategoriesManager';
 import { CustomersManager } from './CustomersManager';
 import { SettingsManager } from './SettingsManager';
 import { MessagesManager } from './MessagesManager';
+import { StatsManager } from './StatsManager';
 
 interface AdminPortalProps {
   onClose: () => void;
   formatPrice: (val: number) => string;
 }
 
-type AdminTab = 'dashboard' | 'orders' | 'menu' | 'categories' | 'messages' | 'customers' | 'settings';
+type AdminTab = 'dashboard' | 'stats' | 'orders' | 'menu' | 'categories' | 'messages' | 'customers' | 'settings';
 
 export const AdminPortal: React.FC<AdminPortalProps> = ({ onClose, formatPrice }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
@@ -47,6 +49,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onClose, formatPrice }
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [newOrderAlert, setNewOrderAlert] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [visitorsToday, setVisitorsToday] = useState<number | null>(null);
 
   const loadData = async () => {
     try {
@@ -70,6 +73,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onClose, formatPrice }
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (activeTab !== 'dashboard') return;
+    api.getStats(1).then((r) => setVisitorsToday(r.days[r.days.length - 1]?.visitors ?? 0)).catch(() => undefined);
+  }, [activeTab]);
 
   useEffect(() => {
     loadData();
@@ -280,6 +288,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onClose, formatPrice }
           </button>
 
           <button
+            onClick={() => setActiveTab('stats')}
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              activeTab === 'stats'
+                ? 'bg-[#1F1F1F] text-[#F4C542] shadow-xs'
+                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
+            }`}
+          >
+            <BarChart3 className="w-4 h-4" />
+            <span>Statistiques</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('orders')}
             className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer relative ${
               activeTab === 'orders'
@@ -464,6 +484,20 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onClose, formatPrice }
               </div>
             </div>
 
+            {/* Visiteurs du jour : lien vers l'onglet Statistiques */}
+            <button
+              type="button"
+              onClick={() => setActiveTab('stats')}
+              className="w-full flex flex-wrap items-center justify-between gap-2 bg-white px-5 py-3.5 rounded-2xl border border-stone-200 shadow-2xs hover:border-[#C62828] transition-all cursor-pointer text-left"
+            >
+              <span className="flex items-center gap-2 text-sm text-stone-700">
+                <BarChart3 className="w-4 h-4 text-[#C62828]" />
+                <strong className="font-serif text-lg text-[#1F1F1F]">{visitorsToday ?? '…'}</strong>
+                <span>visiteur{(visitorsToday || 0) > 1 ? 's' : ''} sur le site aujourd'hui</span>
+              </span>
+              <span className="text-[11px] text-[#C62828] font-medium">Voir les statistiques (ventes par jour, plats les plus vendus, mise à la une) →</span>
+            </button>
+
             {/* Top Selling Products & Recent Orders Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Top Selling Dishes */}
@@ -585,6 +619,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onClose, formatPrice }
             settings={settings || undefined}
             formatPrice={formatPrice}
           />
+        )}
+
+        {activeTab === 'stats' && settings && (
+          <StatsManager settings={settings} products={products} formatPrice={formatPrice} onRefresh={loadData} />
         )}
 
         {activeTab === 'settings' && settings && (

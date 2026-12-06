@@ -11,6 +11,7 @@ import { resolveBadges, normalizeHex } from './src/data/badges';
 import { DEFAULT_FEATURED, FEATURED_RATIOS, FEATURED_FOCUSES } from './src/data/featured';
 import { mapEmbedUrl } from './src/utils/maps';
 import * as payments from './src/server/payments';
+import * as stats from './src/server/stats';
 import { normalizeMvolaNumber } from './src/utils/payment';
 import fs from 'fs';
 import { validateContactPair, HONEYPOT_FIELD } from './src/utils/validation';
@@ -226,6 +227,23 @@ async function startServer() {
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok', time: new Date().toISOString(), database: store.isDatabaseConnected() ? 'postgresql' : 'json-file-fallback' });
   });
+
+  // ===================== STATISTIQUES =====================
+  // Compteur de visites : appelé par le site à chaque page affichée (sans cookie).
+  // Le navigateur envoie le dernier jour où il a été compté : un visiteur n'est compté qu'une fois par jour.
+  app.post('/api/visit', rateLimit(120, 10 * 60 * 1000), asyncHandler(async (req: Request, res: Response) => {
+    const today = stats.mgDay();
+    const last = typeof req.body?.last === 'string' ? req.body.last : '';
+    if (!stats.isBot(req.headers['user-agent'])) {
+      await store.recordVisit(today, last !== today);
+    }
+    res.json({ day: today });
+  }));
+
+  app.get('/api/admin/stats', requireAdminAuth, asyncHandler(async (req: Request, res: Response) => {
+    const n = Number(req.query.days);
+    res.json(await stats.buildStats([1, 7, 30, 90].includes(n) ? n : 30));
+  }));
 
   // ===================== PRODUCTS API =====================
   app.get('/api/products', asyncHandler(async (req: Request, res: Response) => {
@@ -458,6 +476,7 @@ async function startServer() {
     }
     const paymentToken = safePaymentMethod === 'mvola' ? crypto.randomBytes(24).toString('hex') : undefined;
 
+    stats.forgetBestSeller();
     const newOrder = await store.createOrder({
       customer: safeCustomer,
       items: safeItems,
@@ -500,12 +519,14 @@ async function startServer() {
   app.put('/api/orders/:id/status', requireAdminAuth, asyncHandler(async (req: Request, res: Response) => {
     const updated = await store.updateOrderStatus(req.params.id, req.body.status);
     if (!updated) return res.status(404).json({ error: 'Commande non trouvée' });
+    stats.forgetBestSeller();
     res.json(updated);
   }));
 
   app.put('/api/orders/:id', requireAdminAuth, asyncHandler(async (req: Request, res: Response) => {
     const updated = await store.updateOrder(req.params.id, req.body);
     if (!updated) return res.status(404).json({ error: 'Commande non trouvée' });
+    stats.forgetBestSeller();
     res.json(updated);
   }));
 
@@ -698,7 +719,11 @@ async function startServer() {
   // Les coordonnées et réglages de notification du gérant ne sont envoyés qu'à l'admin connecté.
   const PRIVATE_SETTINGS_KEYS = ['notificationEmail', 'notificationPhone', 'notifyEmailEnabled', 'notifySoundEnabled', 'notifyWhatsappEnabled'];
   app.get('/api/settings', asyncHandler(async (req: Request, res: Response) => {
-    const settings = await store.getSettings();
+    let settings = await store.getSettings();
+    // « Notre coup de cœur » réglé sur « le plus vendu » : on joint le plat du moment.
+    if (settings.home?.featured?.productId === '__best__') {
+      settings = { ...settings, home: { ...settings.home, featured: { ...settings.home.featured, bestProductId: await stats.bestSellerId() } } };
+    }
     const auth = req.headers.authorization || '';
     const token = auth.startsWith('Bearer ') ? auth.split(' ')[1] : '';
     if (token && validAdminTokens.has(token)) return res.json(settings);

@@ -1,7 +1,7 @@
 import { FeaturedImageFocus, FeaturedImageRatio, FeaturedSettings, Product, RestaurantSettings } from '../types';
 
 /** Réglages d'origine du bloc « Notre coup de cœur ». */
-export const DEFAULT_FEATURED: Required<FeaturedSettings> = {
+export const DEFAULT_FEATURED: Required<Omit<FeaturedSettings, 'bestProductId'>> = {
   enabled: true,
   productId: '',
   sectionTitle: 'Notre coup de cœur',
@@ -42,7 +42,7 @@ export const FEATURED_FOCUSES: Record<FeaturedImageFocus, string> = {
 };
 
 /** Réglages enregistrés, complétés par les valeurs d'origine. */
-export function resolveFeatured(settings?: Partial<RestaurantSettings> | null): Required<FeaturedSettings> {
+export function resolveFeatured(settings?: Partial<RestaurantSettings> | null): Required<Omit<FeaturedSettings, 'bestProductId'>> {
   const saved = settings?.home?.featured || {};
   const merged = { ...DEFAULT_FEATURED };
   (Object.keys(DEFAULT_FEATURED) as (keyof FeaturedSettings)[]).forEach((key) => {
@@ -54,9 +54,16 @@ export function resolveFeatured(settings?: Partial<RestaurantSettings> | null): 
   return merged;
 }
 
-/** Plat choisi, sinon un plat « Spécialité du chef », sinon « Populaire », sinon le premier plat. */
-export function pickFeaturedProduct(products: Product[], productId?: string): Product | null {
+/** Valeur de productId pour « le plat le plus vendu des 30 derniers jours ». */
+export const FEATURED_BEST = '__best__';
+
+/**
+ * Plat choisi (ou le plus vendu si productId = '__best__'), sinon un plat « Spécialité du chef »,
+ * sinon « Populaire », sinon le premier plat.
+ */
+export function pickFeaturedProduct(products: Product[], productId?: string, bestProductId?: string): Product | null {
   if (products.length === 0) return null;
+  if (productId === FEATURED_BEST) productId = bestProductId || '';
   if (productId) {
     const chosen = products.find((p) => p.id === productId);
     if (chosen) return chosen;

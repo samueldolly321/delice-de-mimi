@@ -1,4 +1,5 @@
 import { Product, Category, Order, Customer, RestaurantSettings, OrderStatus, ContactMessage } from '../types';
+import type { StatsReport } from '../server/stats';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_ORDERS, INITIAL_CUSTOMERS, INITIAL_SETTINGS, INITIAL_MESSAGES } from '../data/seedData';
 
 // Storage keys for offline / fallback persistence
@@ -355,6 +356,37 @@ export const api = {
     }
     const cached = localStorage.getItem(SETTINGS_KEY);
     return cached ? JSON.parse(cached) : INITIAL_SETTINGS;
+  },
+
+  // Statistiques (administration)
+  async getStats(days: number): Promise<StatsReport> {
+    return adminRequest<StatsReport>(`/api/admin/stats?days=${days}`);
+  },
+
+  /**
+   * Compteur de visites, sans cookie : le navigateur retient seulement le dernier jour
+   * où il a été compté, pour ne compter chaque visiteur qu'une fois par jour.
+   */
+  recordVisit(): void {
+    try {
+      if (localStorage.getItem('saveurs_admin_token') || (navigator as Navigator & { webdriver?: boolean }).webdriver) return;
+      const KEY = 'mimi_visit_day';
+      const last = localStorage.getItem(KEY) || '';
+      fetch('/api/visit', {
+        method: 'POST',
+        keepalive: true,
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ last }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((b) => {
+          if (b?.day) localStorage.setItem(KEY, b.day);
+        })
+        .catch(() => undefined);
+    } catch {
+      // navigation privée stricte : sans importance
+    }
   },
 
   async updateSettings(newSettings: Partial<RestaurantSettings>): Promise<RestaurantSettings> {
