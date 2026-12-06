@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart3, Eye, ShoppingBag, Star, Trophy, Users, RefreshCw, Sparkles } from 'lucide-react';
-import { Product, RestaurantSettings } from '../../types';
+import { FeaturedSettings, Product, RestaurantSettings } from '../../types';
 import { api } from '../../services/api';
 import type { DayStats, StatsReport } from '../../server/stats';
 import { FEATURED_BEST, pickFeaturedProduct, resolveFeatured } from '../../data/featured';
@@ -101,10 +101,11 @@ export const StatsManager: React.FC<Props> = ({ settings, products, formatPrice,
     setSaving(productId);
     setNotice('');
     try {
-      const { bestProductId: _computed, ...current } = settings.home?.featured || {};
-      const next = { ...current, enabled: true, productId };
+      // On part des réglages complets (valeurs d'origine comprises) : le serveur enregistre tous les champs,
+      // un champ absent serait enregistré vide (titre de section, phrase, petit titre…).
+      const next: FeaturedSettings = { ...resolveFeatured(settings), enabled: true, productId };
       // Un autre plat : les textes, la photo et l'ancien prix prévus pour le plat précédent sont retirés.
-      if (productId !== FEATURED_BEST) Object.assign(next, { title: '', text: '', image: '', oldPrice: 0 });
+      if (productId !== FEATURED_BEST) Object.assign(next, { title: '', text: '', highlights: '', image: '', oldPrice: 0 });
       await api.updateSettings({ home: { ...(settings.home || {}), featured: next } });
       await onRefresh();
       setNotice('Le bloc « Notre coup de cœur » de la page d\'accueil a été mis à jour.');
