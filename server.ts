@@ -30,6 +30,30 @@ async function startServer() {
   // Crée le compte admin initial (à partir du .env) s'il n'en existe encore aucun en base.
   await store.ensureAdminBootstrap();
 
+  // Réparation (une seule fois) : le 2026-12-06, le bouton « Mettre à la une » des statistiques a enregistré
+  // vides les textes du bloc « Notre coup de cœur ». On remet ceux du site WordPress s'ils sont encore tous vides.
+  try {
+    const s = await store.getSettings();
+    const f = s.home?.featured;
+    if (f && !f.sectionTitle && !f.sectionIntro && !f.label && !f.button2 && (await store.runOnce('featured-texts-2026-12-06'))) {
+      await store.updateSettings({
+        home: {
+          ...s.home,
+          featured: {
+            ...f,
+            sectionTitle: 'Notre coup de cœur',
+            sectionIntro: 'On vous régale avec notre coup de coeur',
+            label: 'Le plat du moment',
+            button2: 'Voir toute la carte',
+          },
+        },
+      });
+      console.log('✅ Textes du bloc « Notre coup de cœur » rétablis.');
+    }
+  } catch (err) {
+    console.warn('Réparation du bloc « Notre coup de cœur » impossible :', err);
+  }
+
   const isProduction = process.env.NODE_ENV === 'production';
 
   // Render (comme la plupart des hébergeurs) place un proxy devant l'application :

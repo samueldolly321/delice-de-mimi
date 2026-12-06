@@ -1260,3 +1260,13 @@ export async function getVisits(from: string, to: string): Promise<{ days: Recor
   }
   return { days, since };
 }
+
+/**
+ * Réparations ponctuelles des données : vrai la première fois seulement pour une clé donnée
+ * (mémorisé dans app_counters). En mode fichier JSON, toujours faux (rien à réparer).
+ */
+export async function runOnce(key: string): Promise<boolean> {
+  if (!db) return false;
+  const rows = await db.insert(schema.appCounters).values({ key: `once:${key}`, value: 1 }).onConflictDoNothing().returning();
+  return rows.length > 0;
+}
