@@ -139,7 +139,7 @@ const rowToProduct = (row: typeof schema.products.$inferSelect): Product => ({
   badge: (row.badge as ProductBadge) || null,
   promoNote: row.promoNote || undefined,
   isAvailable: row.isAvailable,
-  preparationTime: row.preparationTime || '15 min',
+  preparationTime: row.preparationTime ?? '15 min',
   spiceLevel: row.spiceLevel ?? 0,
 });
 
@@ -1269,4 +1269,39 @@ export async function runOnce(key: string): Promise<boolean> {
   if (!db) return false;
   const rows = await db.insert(schema.appCounters).values({ key: `once:${key}`, value: 1 }).onConflictDoNothing().returning();
   return rows.length > 0;
+}
+
+/**
+ * Remplace toute la carte (catégories + plats) une seule fois, de façon atomique :
+ * si une étape échoue, rien n'est changé et la clé n'est pas marquée comme faite.
+ * La catégorie technique « Tous » (cat-all) est conservée. Renvoie true si la carte a été remplacée.
+ */
+export async function replaceMenuOnce(key: string, categories: Category[], products: Product[]): Promise<boolean> {
+  if (!db) return false;
+  return db.transaction(async (tx) => {
+    const done = await tx.insert(schema.appCounters).values({ key: `once:${key}`, value: 1 }).onConflictDoNothing().returning();
+    if (done.length === 0) return false;
+    await tx.delete(schema.products);
+    await tx.delete(schema.categories).where(sql`${schema.categories.id} <> 'cat-all'`);
+    for (const c of categories) {
+      await tx.insert(schema.categories).values({ id: c.id, name: c.name, slug: c.slug, description: c.description || '', sortOrder: c.order });
+    }
+    for (const p of products) {
+      await tx.insert(schema.products).values({
+        id: p.id,
+        name: p.name,
+        description: p.description,
+        price: p.price,
+        categoryId: p.categoryId,
+        categoryName: p.categoryName,
+        image: p.image,
+        badge: p.badge || null,
+        promoNote: p.promoNote || null,
+        isAvailable: p.isAvailable,
+        preparationTime: p.preparationTime || '',
+        spiceLevel: p.spiceLevel || 0,
+      });
+    }
+    return true;
+  });
 }

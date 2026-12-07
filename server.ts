@@ -8,7 +8,8 @@ import * as store from './src/db/store';
 import { resolveAvailableToppings } from './src/data/homeContent';
 import { HomeContent, HomeServiceItem, SoupTopping, ServiceIconName, BadgeDef, FeaturedSettings } from './src/types';
 import { resolveBadges, normalizeHex } from './src/data/badges';
-import { DEFAULT_FEATURED, FEATURED_RATIOS, FEATURED_FOCUSES } from './src/data/featured';
+import { DEFAULT_FEATURED, FEATURED_RATIOS, FEATURED_FOCUSES, FEATURED_BEST } from './src/data/featured';
+import { CARTE_2026_KEY, CARTE_2026_CATEGORIES, CARTE_2026_PRODUCTS } from './src/data/carte2026';
 import { mapEmbedUrl } from './src/utils/maps';
 import * as payments from './src/server/payments';
 import * as stats from './src/server/stats';
@@ -52,6 +53,24 @@ async function startServer() {
     }
   } catch (err) {
     console.warn('Réparation du bloc « Notre coup de cœur » impossible :', err);
+  }
+
+  // Carte 2026 (une seule fois) : les vrais plats de la carte-menu remplacent la carte de démonstration.
+  // Les blocs « Notre coup de cœur » et « Notre philosophie » qui montraient un ancien plat passent sur un nouveau.
+  try {
+    if (await store.replaceMenuOnce(CARTE_2026_KEY, CARTE_2026_CATEGORIES, CARTE_2026_PRODUCTS)) {
+      const ids = new Set(CARTE_2026_PRODUCTS.map((p) => p.id));
+      const keep = (id?: string) => !id || id === FEATURED_BEST || ids.has(id);
+      const s = await store.getSettings();
+      const home = { ...(s.home || {}) };
+      if (home.featured && !keep(home.featured.productId)) home.featured = { ...home.featured, productId: 'prod-bao-buns-full' };
+      if (home.philosophy && !keep(home.philosophy.productId)) home.philosophy = { ...home.philosophy, productId: 'prod-box-full-delices' };
+      await store.updateSettings({ home });
+      stats.forgetBestSeller();
+      console.log(`✅ Carte 2026 en place : ${CARTE_2026_PRODUCTS.length} plats.`);
+    }
+  } catch (err) {
+    console.warn('Mise en place de la carte 2026 impossible :', err);
   }
 
   const isProduction = process.env.NODE_ENV === 'production';
