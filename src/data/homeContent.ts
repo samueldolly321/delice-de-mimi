@@ -18,10 +18,10 @@ export const DEFAULT_HOME_CONTENT: HomeTexts = {
   aboutButton: 'Découvrir la carte',
   philosophyLabel: 'Notre philosophie',
   philosophyImage: '',
-  soupBandTitle: "L'art de la soupe",
+  soupBandTitle: 'Fait maison, cuit à la vapeur',
   soupBandText:
-    'Bouillon mijoté 12 heures, nouilles artisanales et raviolis demi-lune. Composez votre bol avec les garnitures de votre choix.',
-  soupBandButton: 'Composer ma soupe',
+    'Bouchons, bao buns et pao : des bouchées moelleuses, préparées chez nous et servies bien chaudes.',
+  soupBandButton: 'Voir la carte',
   soupBandImageLeft: '',
   soupBandImageCenter: '',
   soupBandImageRight: '',

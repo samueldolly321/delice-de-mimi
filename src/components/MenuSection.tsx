@@ -4,7 +4,6 @@ import { Product, Category } from '../types';
 import { ProductCard } from './ProductCard';
 import { SoupCustomizerModal } from './SoupCustomizerModal';
 import { api } from '../services/api';
-import { INITIAL_PRODUCTS } from '../data/seedData';
 import { resolveHomeContent } from '../data/homeContent';
 import { useCart } from '../context/CartContext';
 import { FadeIn } from './common/FadeIn';
@@ -48,11 +47,9 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
         setCategories(cats);
         setProducts(prods);
 
-        // Set default customizing product to Soupe Base Demi-Lune
-        const demiLune = prods.find((p) => p.isCustomizable || p.id === 'prod-soupe-demi-lune') || prods[0];
-        if (demiLune) {
-          setCustomizingProduct(demiLune);
-        }
+        // Soupe à composer (s'il y en a une à la carte)
+        const demiLune = prods.find((p) => p.isCustomizable || p.id === 'prod-soupe-demi-lune');
+        setCustomizingProduct(demiLune || null);
       } catch (err) {
         console.error('Erreur chargement menu:', err);
       } finally {
@@ -78,12 +75,17 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
     };
   }, []);
 
-  // Ensure default customizable product is set even before API completes
+  // Soupe à composer : aucune si la carte n'en propose pas (les boutons « composer » mènent alors à la carte)
   const activeCustomProduct =
-    customizingProduct ||
-    products.find((p) => p.isCustomizable || p.id === 'prod-soupe-demi-lune') ||
-    INITIAL_PRODUCTS.find((p) => p.id === 'prod-soupe-demi-lune') ||
-    INITIAL_PRODUCTS[0];
+    customizingProduct || products.find((p) => p.isCustomizable || p.id === 'prod-soupe-demi-lune') || null;
+
+  useEffect(() => {
+    if (isModalOpen && !loading && !activeCustomProduct) {
+      if (externalCloseCustomizer) externalCloseCustomizer();
+      else setInternalCustomizerOpen(false);
+      document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [isModalOpen, loading, activeCustomProduct, externalCloseCustomizer]);
 
   const handleOpenCustomizer = (product?: Product) => {
     if (product) {

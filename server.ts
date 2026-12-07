@@ -10,6 +10,7 @@ import { HomeContent, HomeServiceItem, SoupTopping, ServiceIconName, BadgeDef, F
 import { resolveBadges, normalizeHex } from './src/data/badges';
 import { DEFAULT_FEATURED, FEATURED_RATIOS, FEATURED_FOCUSES, FEATURED_BEST } from './src/data/featured';
 import { CARTE_2026_KEY, CARTE_2026_CATEGORIES, CARTE_2026_PRODUCTS } from './src/data/carte2026';
+import { DEFAULT_HERO_SLIDES } from './src/data/seedData';
 import { mapEmbedUrl } from './src/utils/maps';
 import * as payments from './src/server/payments';
 import * as stats from './src/server/stats';
@@ -73,6 +74,32 @@ async function startServer() {
     await store.orderProductsOnce(`${CARTE_2026_KEY}-ordre`, CARTE_2026_PRODUCTS.map((p) => p.id));
   } catch (err) {
     console.warn('Mise en place de la carte 2026 impossible :', err);
+  }
+
+  // Diaporama et bandeau (une seule fois) : on remplace ceux de la carte de démonstration (soupes)
+  // par la carte 2026, seulement s'ils n'ont pas été modifiés depuis.
+  try {
+    const s = await store.getSettings();
+    const slides = Array.isArray(s.slides) ? s.slides : [];
+    const demoSlides = slides.length === 0 || slides[0]?.dishName === 'Soupe Base Demi-Lune';
+    const home = { ...(s.home || {}) };
+    const demoBand = !home.soupBandTitle?.trim() || home.soupBandTitle.trim() === "L'art de la soupe";
+    if ((demoSlides || demoBand) && (await store.runOnce('diaporama-carte-2026'))) {
+      if (demoBand) {
+        Object.assign(home, {
+          soupBandTitle: 'Fait maison, cuit à la vapeur',
+          soupBandText: 'Bouchons, bao buns et pao : des bouchées moelleuses, préparées chez nous et servies bien chaudes.',
+          soupBandButton: 'Voir la carte',
+          soupBandImageLeft: home.soupBandImageLeft || '/plats/bouchons-porc-crevettes.jpg',
+          soupBandImageCenter: home.soupBandImageCenter || '/plats/bao-buns-tsatsiou.jpg',
+          soupBandImageRight: home.soupBandImageRight || '/plats/bouchons-poulet-crevettes.jpg',
+        });
+      }
+      await store.updateSettings({ ...(demoSlides ? { slides: DEFAULT_HERO_SLIDES } : {}), home });
+      console.log('✅ Diaporama et bandeau mis à jour pour la carte 2026.');
+    }
+  } catch (err) {
+    console.warn('Mise à jour du diaporama impossible :', err);
   }
 
   const isProduction = process.env.NODE_ENV === 'production';
