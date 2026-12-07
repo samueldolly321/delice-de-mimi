@@ -69,6 +69,8 @@ async function startServer() {
       stats.forgetBestSeller();
       console.log(`✅ Carte 2026 en place : ${CARTE_2026_PRODUCTS.length} plats.`);
     }
+    // Base en ligne remplie avant que les plats soient datés : on remet la carte dans l'ordre du menu.
+    await store.orderProductsOnce(`${CARTE_2026_KEY}-ordre`, CARTE_2026_PRODUCTS.map((p) => p.id));
   } catch (err) {
     console.warn('Mise en place de la carte 2026 impossible :', err);
   }

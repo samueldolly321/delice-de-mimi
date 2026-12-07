@@ -286,7 +286,8 @@ async function nextCounter(key: 'orderCounter' | 'messageCounter'): Promise<numb
 
 export async function getProducts(filters: { category?: string; search?: string; availableOnly?: boolean }): Promise<Product[]> {
   if (db) {
-    const rows = await db.query.products.findMany();
+    // Ordre de la carte : du plus ancien au plus récent (la carte 2026 est datée dans l'ordre du menu).
+    const rows = await db.query.products.findMany({ orderBy: (p, { asc }) => [asc(p.createdAt), asc(p.id)] });
     let list = rows.map(rowToProduct);
     if (filters.category && filters.category !== 'all' && filters.category !== 'cat-all') {
       list = list.filter((p: Product) => p.categoryId === filters.category || p.categoryName.toLowerCase() === filters.category!.toLowerCase());
@@ -1286,8 +1287,10 @@ export async function replaceMenuOnce(key: string, categories: Category[], produ
     for (const c of categories) {
       await tx.insert(schema.categories).values({ id: c.id, name: c.name, slug: c.slug, description: c.description || '', sortOrder: c.order });
     }
-    for (const p of products) {
+    const base = Date.now();
+    for (const [i, p] of products.entries()) {
       await tx.insert(schema.products).values({
+        createdAt: new Date(base + i * 1000),
         id: p.id,
         name: p.name,
         description: p.description,
@@ -1301,6 +1304,20 @@ export async function replaceMenuOnce(key: string, categories: Category[], produ
         preparationTime: p.preparationTime || '',
         spiceLevel: p.spiceLevel || 0,
       });
+    }
+    return true;
+  });
+}
+
+/** Date les plats dans l'ordre donné (une seule fois) pour que la carte s'affiche dans cet ordre. */
+export async function orderProductsOnce(key: string, ids: string[]): Promise<boolean> {
+  if (!db) return false;
+  return db.transaction(async (tx) => {
+    const done = await tx.insert(schema.appCounters).values({ key: `once:${key}`, value: 1 }).onConflictDoNothing().returning();
+    if (done.length === 0) return false;
+    const base = Date.now();
+    for (const [i, id] of ids.entries()) {
+      await tx.update(schema.products).set({ createdAt: new Date(base + i * 1000) }).where(eq(schema.products.id, id));
     }
     return true;
   });
