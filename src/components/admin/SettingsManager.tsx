@@ -508,6 +508,19 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({ settings, onRe
               Affiché après « © {new Date().getFullYear()} — {formData.name || 'Votre restaurant'}. » — l'année et le nom sont toujours à jour automatiquement.
             </p>
           </div>
+
+          <label className="flex items-start gap-2 text-xs text-stone-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={formData.home?.footerArt !== false}
+              onChange={(e) => setFormData({ ...formData, home: { ...(formData.home || {}), footerArt: e.target.checked } })}
+              className="mt-0.5 accent-[#C62828]"
+            />
+            <span>
+              <span className="font-semibold">Illustrations du pied de page</span>
+              <span className="block text-[10px] text-stone-500">Dessins de plats (bol, bao, bouchon, wok…) en fond du pied de page noir.</span>
+            </span>
+          </label>
         </div>
       )}
 

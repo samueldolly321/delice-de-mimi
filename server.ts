@@ -933,6 +933,7 @@ async function startServer() {
       for (const [key, max] of textFields) {
         if (h[key] !== undefined) (home as Record<string, unknown>)[key] = sanitizeText(h[key], max);
       }
+      if (h.footerArt !== undefined) home.footerArt = h.footerArt !== false;
       for (const key of ['philosophyImage', 'soupBandImageLeft', 'soupBandImageCenter', 'soupBandImageRight'] as const) {
         if (h[key] !== undefined) home[key] = sanitizeImage(h[key]);
       }

@@ -10,7 +10,7 @@ export const DEFAULT_SERVICES: HomeServiceItem[] = [
 ];
 
 /** Textes de la page d'accueil (les réglages carte, vedette et étiquettes ont leurs propres fonctions). */
-export type HomeTexts = Required<Omit<HomeContent, 'mapShow' | 'mapEmbed' | 'featured' | 'badges' | 'philosophy'>>;
+export type HomeTexts = Required<Omit<HomeContent, 'mapShow' | 'mapEmbed' | 'featured' | 'badges' | 'philosophy' | 'footerArt'>>;
 
 export const DEFAULT_HOME_CONTENT: HomeTexts = {
   aboutTitle: 'Notre maison',

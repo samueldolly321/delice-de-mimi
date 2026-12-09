@@ -168,3 +168,7 @@
 /* Mobiles et tablettes (fond fixe mal géré) ou animations réduites : fond simple */
 @media (hover: none), (max-width: 1024px), (prefers-reduced-motion: reduce) { .stats-band { background-attachment: scroll; } }
 @media (max-width: 560px) { .stats-band { padding: 64px 0; } .stats-band__icon { width: 62px; height: 62px; margin-bottom: 14px; } .stats-band__icon svg { width: 28px; height: 28px; } }
+
+/* Pied de page : illustrations de plats au trait, en motif discret derrière le contenu */
+.footer-art { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: rgba(255, 255, 255, .085); }
+.footer-art svg { display: block; }

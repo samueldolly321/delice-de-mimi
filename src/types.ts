@@ -106,6 +106,8 @@ export interface HomeServiceItem {
  * Tout champ vide reprend la valeur par défaut (DEFAULT_HOME_CONTENT).
  */
 export interface HomeContent {
+  /** Illustrations de plats dans le fond du pied de page (absent = affichées). */
+  footerArt?: boolean;
   // Section « Notre maison »
   aboutTitle?: string;
   aboutLabel?: string;

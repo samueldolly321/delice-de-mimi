@@ -1,4 +1,5 @@
 import React from 'react';
+import { FooterArt } from './common/FooterArt';
 import { useCart } from '../context/CartContext';
 import { SocialIcon } from './SocialIcons';
 import { openCookieSettings } from '../utils/analytics';
@@ -23,7 +24,8 @@ export const Footer: React.FC = () => {
   ].filter(Boolean) as { platform: 'facebook' | 'instagram' | 'tiktok' | 'whatsapp'; href: string; label: string; size: number }[];
 
   return (
-    <footer className="bg-[#111111] text-white/70">
+    <footer className="relative isolate bg-[#111111] text-white/70">
+      {settings.home?.footerArt !== false && <FooterArt />}
       <div className="max-w-[1180px] mx-auto px-6 sm:px-10 pt-20 pb-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           <div>
