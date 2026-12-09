@@ -1230,7 +1230,7 @@ SMTP_FROM="Saveurs d'Asie <contact@saveursdasie.mg>"`}
 
               <div>
                 <ImageUploadInput
-                  label="Photo de fond du bandeau des chiffres (effet parallax)"
+                  label="Photo de fond du bandeau des chiffres (effet parallax, avant « Nos engagements »)"
                   value={formData.chef?.statsBackground || ''}
                   onChange={(img) => updateChef({ statsBackground: img })}
                   placeholder="Vide = photo du wok"

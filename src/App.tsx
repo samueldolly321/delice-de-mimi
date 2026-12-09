@@ -4,6 +4,7 @@ import { CustomerAuthProvider } from './context/CustomerAuthContext';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { ChefSection } from './components/ChefSection';
+import { StatsBand } from './components/StatsBand';
 import { MenuSection } from './components/MenuSection';
 import { FeaturedSection } from './components/FeaturedSection';
 import { SoupBand, Services } from './components/HouseSections';
@@ -213,6 +214,7 @@ function MainLayout() {
           onOpenCustomizer={() => setIsSoupCustomizerOpen(true)}
           onCloseCustomizer={() => setIsSoupCustomizerOpen(false)}
         />
+        <StatsBand />
         <Services />
         <ContactSection />
       </main>
