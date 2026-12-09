@@ -145,6 +145,17 @@ async function startServer() {
     console.warn('Mise à jour du chiffre clé impossible :', err);
   }
 
+  // Chiffre clé 2 (une seule fois) : « 20+ Spécialités », comme sur WordPress.
+  try {
+    if (await store.runOnce('specialites-20-2026-12-09')) {
+      const s = await store.getSettings();
+      await store.updateSettings({ chef: { ...(s.chef || {}), stat2Value: '20+', stat2Label: 'Spécialités' } as typeof s.chef });
+      console.log('✅ Chiffre clé : 20+ Spécialités.');
+    }
+  } catch (err) {
+    console.warn('Mise à jour du chiffre clé 2 impossible :', err);
+  }
+
   const isProduction = process.env.NODE_ENV === 'production';
 
   // Render (comme la plupart des hébergeurs) place un proxy devant l'application :
