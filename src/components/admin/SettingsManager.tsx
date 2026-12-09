@@ -32,7 +32,7 @@ import {
   MapPin,
   Quote,
 } from 'lucide-react';
-import { RestaurantSettings, HeroSlide, ChefInfo } from '../../types';
+import { RestaurantSettings, HeroSlide, ChefInfo, ServiceIconName } from '../../types';
 import { HomeContentEditor } from './HomeContentEditor';
 import { ToppingsEditor } from './ToppingsEditor';
 import { FeaturedEditor } from './FeaturedEditor';
@@ -44,6 +44,7 @@ import { resolveAllToppings } from '../../data/homeContent';
 import { api } from '../../services/api';
 import { SocialIcon } from '../SocialIcons';
 import { ImageUploadInput } from '../common/ImageUploadInput';
+import { SERVICE_ICONS } from '../common/ServiceIcon';
 import { DEFAULT_HERO_SLIDES, DEFAULT_CHEF_INFO } from '../../data/seedData';
 import { useCart } from '../../context/CartContext';
 
@@ -1132,14 +1133,14 @@ SMTP_FROM="Saveurs d'Asie <contact@saveursdasie.mg>"`}
 
               <div>
                 <label className="font-semibold text-stone-700 block mb-2">
-                  Statistiques affichées (3 blocs chiffrés)
+                  Chiffres clés (bandeau parallax : 3 blocs chiffrés avec icône)
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
                     <label className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Bloc 1</label>
                     <input
                       type="text"
-                      placeholder="8+"
+                      placeholder="6+"
                       value={formData.chef?.stat1Value ?? DEFAULT_CHEF_INFO.stat1Value}
                       onChange={(e) => updateChef({ stat1Value: e.target.value })}
                       className="w-full p-2 rounded-lg border border-stone-200 text-center font-bold focus:outline-none focus:border-[#C62828]"
@@ -1151,6 +1152,18 @@ SMTP_FROM="Saveurs d'Asie <contact@saveursdasie.mg>"`}
                       onChange={(e) => updateChef({ stat1Label: e.target.value })}
                       className="w-full p-2 rounded-lg border border-stone-200 text-[11px] focus:outline-none focus:border-[#C62828]"
                     />
+                    <select
+                      aria-label="Icône du bloc 1"
+                      value={formData.chef?.stat1Icon ?? ''}
+                      onChange={(e) => updateChef({ stat1Icon: e.target.value as ChefInfo['stat1Icon'] })}
+                      className="w-full p-2 rounded-lg border border-stone-200 text-[11px] bg-white focus:outline-none focus:border-[#C62828]"
+                    >
+                      <option value="">Icône par défaut ({SERVICE_ICONS[DEFAULT_CHEF_INFO.stat1Icon as ServiceIconName]?.label})</option>
+                      <option value="none">Aucune icône</option>
+                      {(Object.keys(SERVICE_ICONS) as ServiceIconName[]).map((k) => (
+                        <option key={k} value={k}>{SERVICE_ICONS[k].label}</option>
+                      ))}
+                    </select>
                   </div>
 
                   <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
@@ -1169,6 +1182,18 @@ SMTP_FROM="Saveurs d'Asie <contact@saveursdasie.mg>"`}
                       onChange={(e) => updateChef({ stat2Label: e.target.value })}
                       className="w-full p-2 rounded-lg border border-stone-200 text-[11px] focus:outline-none focus:border-[#C62828]"
                     />
+                    <select
+                      aria-label="Icône du bloc 2"
+                      value={formData.chef?.stat2Icon ?? ''}
+                      onChange={(e) => updateChef({ stat2Icon: e.target.value as ChefInfo['stat2Icon'] })}
+                      className="w-full p-2 rounded-lg border border-stone-200 text-[11px] bg-white focus:outline-none focus:border-[#C62828]"
+                    >
+                      <option value="">Icône par défaut ({SERVICE_ICONS[DEFAULT_CHEF_INFO.stat2Icon as ServiceIconName]?.label})</option>
+                      <option value="none">Aucune icône</option>
+                      {(Object.keys(SERVICE_ICONS) as ServiceIconName[]).map((k) => (
+                        <option key={k} value={k}>{SERVICE_ICONS[k].label}</option>
+                      ))}
+                    </select>
                   </div>
 
                   <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
@@ -1187,8 +1212,30 @@ SMTP_FROM="Saveurs d'Asie <contact@saveursdasie.mg>"`}
                       onChange={(e) => updateChef({ stat3Label: e.target.value })}
                       className="w-full p-2 rounded-lg border border-stone-200 text-[11px] focus:outline-none focus:border-[#C62828]"
                     />
+                    <select
+                      aria-label="Icône du bloc 3"
+                      value={formData.chef?.stat3Icon ?? ''}
+                      onChange={(e) => updateChef({ stat3Icon: e.target.value as ChefInfo['stat3Icon'] })}
+                      className="w-full p-2 rounded-lg border border-stone-200 text-[11px] bg-white focus:outline-none focus:border-[#C62828]"
+                    >
+                      <option value="">Icône par défaut ({SERVICE_ICONS[DEFAULT_CHEF_INFO.stat3Icon as ServiceIconName]?.label})</option>
+                      <option value="none">Aucune icône</option>
+                      {(Object.keys(SERVICE_ICONS) as ServiceIconName[]).map((k) => (
+                        <option key={k} value={k}>{SERVICE_ICONS[k].label}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
+              </div>
+
+              <div>
+                <ImageUploadInput
+                  label="Photo de fond du bandeau des chiffres (effet parallax)"
+                  value={formData.chef?.statsBackground || ''}
+                  onChange={(img) => updateChef({ statsBackground: img })}
+                  placeholder="Vide = photo du wok"
+                  helperText="Grande photo en paysage : elle reste fixe pendant le défilement et est assombrie pour que les chiffres restent lisibles."
+                />
               </div>
             </div>
           </div>

@@ -158,3 +158,13 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #C62828;
 }
+
+/* Bandeau des chiffres clés : photo de fond fixe (parallax) assombrie, icône au-dessus de chaque chiffre */
+.stats-band { position: relative; isolation: isolate; padding: 96px 0; color: #fff; background-color: #1c1917; background-size: cover; background-position: center; background-attachment: fixed; }
+.stats-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(12, 10, 9, .72), rgba(12, 10, 9, .6) 50%, rgba(12, 10, 9, .76)); }
+.stats-band__icon { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin-bottom: 18px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 50%; color: #c9a050; background: rgba(255, 255, 255, .06); }
+.stats-band__icon svg { width: 28px; height: 28px; }
+.stats-band__value { font-variant-numeric: tabular-nums; text-shadow: 0 2px 14px rgba(0, 0, 0, .35); }
+/* Mobiles et tablettes (fond fixe mal géré) ou animations réduites : fond simple */
+@media (hover: none), (max-width: 1024px), (prefers-reduced-motion: reduce) { .stats-band { background-attachment: scroll; } }
+@media (max-width: 560px) { .stats-band { padding: 64px 0; } .stats-band__icon { width: 48px; height: 48px; margin-bottom: 12px; } .stats-band__icon svg { width: 22px; height: 22px; } }

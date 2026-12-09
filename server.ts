@@ -116,6 +116,35 @@ async function startServer() {
     console.warn('Mise à jour du bloc philosophie impossible :', err);
   }
 
+  // Nouvelles photos du Wok Full et de la Box Full Délices (une seule fois, si la photo d'origine n'a pas été changée).
+  // Nouveaux noms de fichiers : les navigateurs gardent les images 7 jours en cache.
+  try {
+    if (await store.runOnce('photos-wok-box-2026-12-09')) {
+      const photos: Record<string, [string, string]> = {
+        'prod-wok-full': ['/plats/wok-full.jpg', '/plats/wok-full-2.jpg'],
+        'prod-box-full-delices': ['/plats/box-full-delices.jpg', '/plats/box-full-delices-2.jpg'],
+      };
+      for (const p of await store.getProducts({})) {
+        const ph = photos[p.id];
+        if (ph && p.image === ph[0]) await store.updateProduct(p.id, { image: ph[1] });
+      }
+      console.log('✅ Nouvelles photos : Wok Full et Box Full Délices.');
+    }
+  } catch (err) {
+    console.warn('Mise à jour des photos impossible :', err);
+  }
+
+  // Chiffre clé 1 (une seule fois) : « 6+ Années d'expérience ».
+  try {
+    if (await store.runOnce('experience-6-ans-2026-12-09')) {
+      const s = await store.getSettings();
+      await store.updateSettings({ chef: { ...(s.chef || {}), stat1Value: '6+', stat1Label: "Années d'expérience" } as typeof s.chef });
+      console.log("✅ Chiffre clé : 6+ Années d'expérience.");
+    }
+  } catch (err) {
+    console.warn('Mise à jour du chiffre clé impossible :', err);
+  }
+
   const isProduction = process.env.NODE_ENV === 'production';
 
   // Render (comme la plupart des hébergeurs) place un proxy devant l'application :

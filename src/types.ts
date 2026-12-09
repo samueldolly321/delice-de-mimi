@@ -269,6 +269,12 @@ export interface ChefInfo {
   stat2Label?: string;
   stat3Value?: string;
   stat3Label?: string;
+  /** Icône au-dessus de chaque chiffre clé ('' = par défaut, 'none' = aucune). */
+  stat1Icon?: ServiceIconName | 'none' | '';
+  stat2Icon?: ServiceIconName | 'none' | '';
+  stat3Icon?: ServiceIconName | 'none' | '';
+  /** Photo de fond du bandeau des chiffres clés (vide = photo du wok). */
+  statsBackground?: string;
 }
 
 export interface RestaurantSettings {

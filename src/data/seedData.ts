@@ -77,12 +77,16 @@ export const DEFAULT_CHEF_INFO: ChefInfo = {
   storyText: 'Chaque plat est préparé avec soin afin de vous faire découvrir des saveurs authentiques et généreuses. Notre cuisine associe recettes traditionnelles, produits frais et savoir-faire pour vous offrir une expérience asiatique unique.',
   philosophyQuote: '« Pour nous, la cuisine asiatique est un art d’harmonie entre le feu du wok (le fameux Wok Hei), la fraîcheur des herbes aromatiques et la douceur des bouillons infusés des heures durant. Rien n’est laissé au hasard. »',
   philosophyAuthor: 'Philosophie culinaire de la Maison',
-  stat1Value: '8+',
+  stat1Value: '6+',
   stat1Label: "Années d'expérience",
   stat2Value: '20+',
   stat2Label: 'Spécialités',
   stat3Value: '100%',
   stat3Label: 'Fait avec passion',
+  stat1Icon: 'award',
+  stat2Icon: 'utensils',
+  stat3Icon: 'heart',
+  statsBackground: '',
 };
 
 export const SOUP_TOPPINGS: SoupTopping[] = [
