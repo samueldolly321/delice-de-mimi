@@ -102,6 +102,20 @@ async function startServer() {
     console.warn('Mise à jour du diaporama impossible :', err);
   }
 
+  // Bloc « Notre philosophie » (une seule fois) : comme sur WordPress, il présente la Box Full Délices
+  // sous le petit titre « À partager ».
+  try {
+    if (await store.runOnce('philosophie-box-full-2026-12-09')) {
+      const s = await store.getSettings();
+      const home = { ...(s.home || {}) };
+      home.philosophy = { ...(home.philosophy || {}), mode: 'dish', productId: 'prod-box-full-delices', label: 'À partager', showPrice: true };
+      await store.updateSettings({ home });
+      console.log('✅ Bloc « Notre philosophie » : Box Full Délices, titre « À partager ».');
+    }
+  } catch (err) {
+    console.warn('Mise à jour du bloc philosophie impossible :', err);
+  }
+
   const isProduction = process.env.NODE_ENV === 'production';
 
   // Render (comme la plupart des hébergeurs) place un proxy devant l'application :
