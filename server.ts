@@ -157,6 +157,7 @@ async function startServer() {
   }
 
   // Description et horaires (une seule fois) : carte 2026 et nouveaux horaires, comme sur WordPress.
+  // Horaires corrigés le 2026-12-10 (dimanche : Off) : seconde mise à jour plus bas.
   try {
     if (await store.runOnce('description-horaires-2026-12-10')) {
       await store.updateSettings({
@@ -167,6 +168,14 @@ async function startServer() {
     }
   } catch (err) {
     console.warn('Mise à jour de la description et des horaires impossible :', err);
+  }
+  try {
+    if (await store.runOnce('horaires-dimanche-off-2026-12-10')) {
+      await store.updateSettings({ openingHours: 'Du Lundi au Samedi : 10h00 - 19h00 | Dimanche : Off' });
+      console.log('✅ Horaires : dimanche Off.');
+    }
+  } catch (err) {
+    console.warn('Mise à jour des horaires impossible :', err);
   }
 
   const isProduction = process.env.NODE_ENV === 'production';

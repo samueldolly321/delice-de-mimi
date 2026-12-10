@@ -635,7 +635,7 @@ export const INITIAL_SETTINGS: RestaurantSettings = {
   phone: "+261 34 20 888 99 / +261 32 10 777 66",
   whatsappPhone: "+261 34 20 888 99",
   email: "contact@saveursdasie.mg",
-  openingHours: "Tous les jours : 10h00 - 19h00",
+  openingHours: "Du Lundi au Samedi : 10h00 - 19h00 | Dimanche : Off",
   deliveryFee: 4000,
   freeDeliveryThreshold: 50000,
   freeDeliveryNotice: "Livraison offerte dès 50 000 Ar",
