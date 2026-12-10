@@ -70,7 +70,7 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
 export const DEFAULT_CHEF_INFO: ChefInfo = {
   name: 'Chef Li Wong',
   title: 'Maître Wok & Fondateur',
-  subtitle: 'Son parcours et son désir de réussir.',
+  subtitle: 'Passionnée de cuisine chinoise, Mimi a forgé son savoir-faire au fil d'un parcours dans l'hôtellerie et la restauration, porté par son désir de réussir.',
   badge: 'Passion',
   imageUrl: 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=900&q=85',
   storyTitle: 'Une cuisine préparée avec passion',
