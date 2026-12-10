@@ -12,9 +12,7 @@ import { DEFAULT_FEATURED, FEATURED_RATIOS, FEATURED_FOCUSES, FEATURED_BEST } fr
 import { CARTE_2026_KEY, CARTE_2026_CATEGORIES, CARTE_2026_PRODUCTS } from './src/data/carte2026';
 import { DEFAULT_HERO_SLIDES } from './src/data/seedData';
 import { mapEmbedUrl } from './src/utils/maps';
-import * as payments from './src/server/payments';
 import * as stats from './src/server/stats';
-import { normalizeMvolaNumber } from './src/utils/payment';
 import fs from 'fs';
 import { validateContactPair, HONEYPOT_FIELD } from './src/utils/validation';
 import {
@@ -647,14 +645,8 @@ async function startServer() {
     // par store.createOrder lui-même, à partir du nombre réel de commandes du client.
     const safeTotal = safeSubtotal + safeDeliveryFee;
 
-    // Paiement en ligne : seulement si le moyen est activé ; un jeton secret permet au client de suivre son paiement.
-    let safePaymentMethod: PaymentMethod =
+    const safePaymentMethod: PaymentMethod =
       paymentMethod === 'pay_on_site' || paymentMethod === 'mobile_money' ? paymentMethod : 'cash_on_delivery';
-    if (paymentMethod === 'mvola') {
-      if (payments.mvolaState() === 'off') return res.status(400).json({ error: 'Ce moyen de paiement n’est pas disponible pour le moment.' });
-      safePaymentMethod = paymentMethod;
-    }
-    const paymentToken = safePaymentMethod === 'mvola' ? crypto.randomBytes(24).toString('hex') : undefined;
 
     stats.forgetBestSeller();
     const newOrder = await store.createOrder({
@@ -665,7 +657,6 @@ async function startServer() {
       total: safeTotal,
       deliveryType: safeDeliveryType,
       paymentMethod: safePaymentMethod,
-      paymentToken,
       // Rattachement à un compte par identifiant : seulement avec une session valide
       // (sinon, rattachement par téléphone / email comme avant).
       requestedCustomerId: (() => {
@@ -683,7 +674,6 @@ async function startServer() {
 
     res.status(201).json({
       ...newOrder,
-      paymentToken,
       notification: notifResult
         ? {
             emailStatus: notifResult.emailStatus,
@@ -915,7 +905,7 @@ async function startServer() {
   // Configuration publique du site (aucun secret ici) : identifiant de mesure d'audience.
   app.get('/api/public-config', (_req: Request, res: Response) => {
     const gaId = (process.env.GA_MEASUREMENT_ID || '').trim();
-    res.json({ gaMeasurementId: /^G-[A-Z0-9]{4,20}$/i.test(gaId) ? gaId : null, payments: payments.publicPaymentConfig() });
+    res.json({ gaMeasurementId: /^G-[A-Z0-9]{4,20}$/i.test(gaId) ? gaId : null });
   });
 
   app.put('/api/settings', requireAdminAuth, asyncHandler(async (req: Request, res: Response) => {
@@ -1204,120 +1194,6 @@ async function startServer() {
     await store.deleteMessage(req.params.id);
     res.json({ success: true, message: 'Message supprimé' });
   }));
-
-  // ===================== PAIEMENT EN LIGNE (MVola) =====================================
-  const tokenMatches = (given: unknown, expected?: string) =>
-    typeof given === 'string' && !!expected && given.length === expected.length &&
-    crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-
-  /** Commande + vérification du jeton de paiement remis au client à la commande. */
-  const loadPayableOrder = async (req: Request, res: Response) => {
-    const state = await store.getOrderPaymentState(String(req.params.id));
-    const token = req.body?.token ?? req.query.token;
-    if (!state || !tokenMatches(token, state.paymentToken)) {
-      res.status(404).json({ error: 'Commande introuvable.' });
-      return null;
-    }
-    return state;
-  };
-
-  const publicPayment = (o: Order) => ({
-    orderId: o.id,
-    paymentMethod: o.paymentMethod,
-    paymentStatus: o.paymentStatus || null,
-    amount: o.paymentAmount ?? o.total,
-    message: o.paymentMessage || null,
-    simulated: !!o.paymentSimulated,
-  });
-
-  // Interroge l'opérateur (au plus toutes les 4 s par commande) et enregistre le résultat.
-  const lastPaymentCheck = new Map<string, number>();
-  const refreshPayment = async (o: Order): Promise<Order> => {
-    if (o.paymentStatus !== 'pending' || !o.paymentReference || o.paymentMethod !== 'mvola') return o;
-    const last = lastPaymentCheck.get(o.id) || 0;
-    if (Date.now() - last < 4000) return o;
-    lastPaymentCheck.set(o.id, Date.now());
-    try {
-      const result = await payments.mvolaStatus(o.paymentReference, o.paymentUpdatedAt);
-      if (result.status === 'pending') return o;
-      const updated = await store.updateOrderPayment(o.id, {
-        paymentStatus: result.status,
-        paymentTransactionId: result.transactionId ?? undefined,
-        paymentMessage: result.status === 'failed' ? result.message || 'Paiement refusé.' : null,
-      });
-      console.log(`[Paiement] ${o.id} : ${result.status}`);
-      return updated || o;
-    } catch (err: any) {
-      console.error(`[Paiement] Vérification impossible pour ${o.id} :`, err?.message || err);
-      return o;
-    }
-  };
-
-  // Le client lance (ou relance) le paiement MVola : demande envoyée sur son téléphone.
-  app.post('/api/orders/:id/payment/mvola', rateLimit(6, 60000, 'Trop de demandes de paiement. Patientez une minute.'), asyncHandler(async (req: Request, res: Response) => {
-    const state = await loadPayableOrder(req, res);
-    if (!state) return;
-    const o = state.order;
-    if (o.paymentMethod !== 'mvola') return res.status(400).json({ error: 'Cette commande n’est pas réglée par MVola.' });
-    if (o.paymentStatus === 'paid') return res.json(publicPayment(o));
-    const phone = normalizeMvolaNumber(String(req.body?.phone || ''));
-    if (!phone) return res.status(400).json({ error: 'Numéro MVola invalide (034 ou 038 suivi de 7 chiffres).' });
-    try {
-      const amount = o.paymentAmount ?? o.total;
-      const started = await payments.mvolaStart({
-        orderId: o.id,
-        amount,
-        customerNumber: phone,
-        callbackUrl: `${siteUrl(req)}/api/payments/mvola/callback/${encodeURIComponent(o.id)}`,
-      });
-      lastPaymentCheck.delete(o.id);
-      const updated = await store.updateOrderPayment(o.id, {
-        paymentStatus: 'pending',
-        paymentAmount: amount,
-        paymentReference: started.reference,
-        paymentPhone: phone,
-        paymentTransactionId: null,
-        paymentMessage: null,
-        paymentSimulated: started.simulated,
-      });
-      res.json(publicPayment(updated || o));
-    } catch (err: any) {
-      res.status(502).json({ error: err?.message || 'MVola est momentanément indisponible.' });
-    }
-  }));
-
-  // État du paiement (le site l'interroge pendant que le client valide).
-  app.get('/api/orders/:id/payment', rateLimit(60, 60000), asyncHandler(async (req: Request, res: Response) => {
-    const state = await loadPayableOrder(req, res);
-    if (!state) return;
-    res.json(publicPayment(await refreshPayment(state.order)));
-  }));
-
-  // Le client renonce au paiement en ligne : il paiera à la livraison / sur place.
-  app.post('/api/orders/:id/payment/offline', rateLimit(6, 60000), asyncHandler(async (req: Request, res: Response) => {
-    const state = await loadPayableOrder(req, res);
-    if (!state) return;
-    const o = await refreshPayment(state.order);
-    if (o.paymentStatus === 'paid') return res.json(publicPayment(o));
-    const updated = await store.updateOrderPayment(o.id, {
-      paymentMethod: o.deliveryType === 'takeaway' ? 'pay_on_site' : 'cash_on_delivery',
-      paymentStatus: null,
-      paymentMessage: 'Le client a choisi de payer à la livraison / sur place.',
-    });
-    res.json(publicPayment(updated || o));
-  }));
-
-  // Rappel de MVola (simple signal : l'état est toujours revérifié auprès de MVola).
-  const mvolaCallback = asyncHandler(async (req: Request, res: Response) => {
-    const state = await store.getOrderPaymentState(String(req.params.id));
-    if (state && state.order.paymentMethod === 'mvola') {
-      lastPaymentCheck.delete(state.order.id);
-      await refreshPayment(state.order);
-    }
-    res.json({ received: true });
-  });
-  app.put('/api/payments/mvola/callback/:id', mvolaCallback);
-  app.post('/api/payments/mvola/callback/:id', mvolaCallback);
 
   // ===================== 5. SEO : robots.txt, sitemap.xml, pages =====================
   // Adresse publique du site : APP_URL si défini, sinon déduite de la requête.

@@ -39,11 +39,3 @@ export function paymentSummary(order: Pick<Order, 'paymentMethod' | 'paymentStat
   const status = isOnlinePayment(order.paymentMethod) ? paymentStatusLabel(order.paymentStatus) : '';
   return status ? `${paymentMethodLabel(order.paymentMethod)} — ${status}` : paymentMethodLabel(order.paymentMethod);
 }
-
-/** Numéro MVola au format local 034xxxxxxx / 038xxxxxxx (vide si invalide). */
-export function normalizeMvolaNumber(raw: string): string {
-  let digits = (raw || '').replace(/[^0-9]/g, '');
-  if (digits.startsWith('261')) digits = '0' + digits.slice(3);
-  if (digits.length === 9 && (digits.startsWith('34') || digits.startsWith('38'))) digits = '0' + digits;
-  return /^03[48]\d{7}$/.test(digits) ? digits : '';
-}
