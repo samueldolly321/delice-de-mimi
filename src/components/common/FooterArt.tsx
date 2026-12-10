@@ -10,7 +10,7 @@ export const FooterArt: React.FC = () => (
     <svg width="100%" height="100%" focusable="false">
       <defs>
         <pattern id="mimi-footer-art" width="440" height="440" patternUnits="userSpaceOnUse">
-          <g fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+          <g fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
             <path vectorEffect="non-scaling-stroke" transform="translate(20 26) rotate(-10 37.2 37.2) scale(3.1)" d="M3 12h18a9 8 0 0 1-18 0Z M8 20.5h8 M6.5 12c1-2 2.5-2 3.5 0s2.5 2 3.5 0 2.5-2 3.5 0 M13 3l8 7 M16 2l6 5" />
             <path vectorEffect="non-scaling-stroke" transform="translate(170 6) rotate(7 32.4 32.4) scale(2.7)" d="M3.5 16c0-5 3.8-9 8.5-9s8.5 4 8.5 9Z M12 7v3.5 M8.5 8.5l1.6 2.8 M15.5 8.5l-1.6 2.8 M2 19h20" />
             <path vectorEffect="non-scaling-stroke" transform="translate(318 58) rotate(-6 31.2 31.2) scale(2.6)" d="M6.5 10h11l-1.6 10H8.1Z M6.5 10c.9-2.2 2-.2 2.8-2.1.8 1.9 1.9-.1 2.7-2.1.8 2 1.9 0 2.7 2.1.8-1.9 1.9.1 2.8 2.1 M10 14.5h4 M9 5c0-1.3 1-1.3 1-2.6 M14 5c0-1.3 1-1.3 1-2.6" />
