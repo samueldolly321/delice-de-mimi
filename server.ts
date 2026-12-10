@@ -178,6 +178,17 @@ async function startServer() {
     console.warn('Mise à jour des horaires impossible :', err);
   }
 
+  // Phrase de présentation du chef (une seule fois), comme sur WordPress.
+  try {
+    if (await store.runOnce('chef-sous-titre-2026-12-10')) {
+      const s = await store.getSettings();
+      await store.updateSettings({ chef: { ...(s.chef || {}), subtitle: 'Son parcours et son désir de réussir.' } as typeof s.chef });
+      console.log('✅ Phrase de présentation du chef mise à jour.');
+    }
+  } catch (err) {
+    console.warn('Mise à jour de la phrase du chef impossible :', err);
+  }
+
   const isProduction = process.env.NODE_ENV === 'production';
 
   // Render (comme la plupart des hébergeurs) place un proxy devant l'application :
