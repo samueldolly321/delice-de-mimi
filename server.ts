@@ -156,6 +156,19 @@ async function startServer() {
     console.warn('Mise à jour du chiffre clé 2 impossible :', err);
   }
 
+  // Description et horaires (une seule fois) : carte 2026 et nouveaux horaires, comme sur WordPress.
+  try {
+    if (await store.runOnce('description-horaires-2026-12-10')) {
+      await store.updateSettings({
+        description: 'Cuisine asiatique faite maison à Antananarivo : bouchons vapeur, bao buns, pao, woks et croustillants, préparés avec passion. À emporter ou en livraison.',
+        openingHours: 'Tous les jours : 10h00 - 19h00',
+      });
+      console.log('✅ Description et horaires mis à jour.');
+    }
+  } catch (err) {
+    console.warn('Mise à jour de la description et des horaires impossible :', err);
+  }
+
   const isProduction = process.env.NODE_ENV === 'production';
 
   // Render (comme la plupart des hébergeurs) place un proxy devant l'application :

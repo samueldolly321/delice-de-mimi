@@ -627,7 +627,7 @@ export const INITIAL_CUSTOMERS: Customer[] = [
 export const INITIAL_SETTINGS: RestaurantSettings = {
   name: "Saveurs d'Asie",
   tagline: "L'art culinaire chinois & asiatique d'exception",
-  description: "Restaurant asiatique spécialisé dans les soupes traditionnelles mijotées, les mine sao au wok, les nems dorés et les spécialités artisanales préparées avec passion.",
+  description: "Cuisine asiatique faite maison à Antananarivo : bouchons vapeur, bao buns, pao, woks et croustillants, préparés avec passion. À emporter ou en livraison.",
   topBarText: "Cuisine ouverte • Choisissez | Commandez | Se régaler.",
   logoText: "味",
   logoUrl: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=200&q=80",
@@ -635,7 +635,7 @@ export const INITIAL_SETTINGS: RestaurantSettings = {
   phone: "+261 34 20 888 99 / +261 32 10 777 66",
   whatsappPhone: "+261 34 20 888 99",
   email: "contact@saveursdasie.mg",
-  openingHours: "Du Lundi au Samedi : 10h00 - 21h30 | Dimanche : 11h00 - 20h30",
+  openingHours: "Tous les jours : 10h00 - 19h00",
   deliveryFee: 4000,
   freeDeliveryThreshold: 50000,
   freeDeliveryNotice: "Livraison offerte dès 50 000 Ar",
