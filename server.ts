@@ -200,6 +200,16 @@ async function startServer() {
     console.warn('Mise à jour de la phrase du chef impossible :', err);
   }
 
+  // Adresse (une seule fois) : « 67 Ha Nord-Ouest », comme sur WordPress.
+  try {
+    if (await store.runOnce('adresse-67ha-2026-12-10')) {
+      await store.updateSettings({ address: '67 Ha Nord-Ouest' });
+      console.log('✅ Adresse mise à jour.');
+    }
+  } catch (err) {
+    console.warn("Mise à jour de l'adresse impossible :", err);
+  }
+
   const isProduction = process.env.NODE_ENV === 'production';
 
   // Render (comme la plupart des hébergeurs) place un proxy devant l'application :
