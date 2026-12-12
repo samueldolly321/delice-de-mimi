@@ -132,6 +132,24 @@ async function startServer() {
     console.warn('Mise à jour des photos impossible :', err);
   }
 
+  // Nouvelles photos maison des pao et des fruits de mer panés (une seule fois, si la photo d'origine n'a pas été changée).
+  try {
+    if (await store.runOnce('photos-pao-fruits-de-mer-2026-12-12')) {
+      const photos: Record<string, [string, string]> = {
+        'prod-pao-poulet-crevettes': ['/plats/pao-poulet-crevettes.jpg', '/plats/pao-poulet-crevettes-2.jpg'],
+        'prod-pao-tsatsiou-crevettes': ['/plats/pao-tsatsiou-crevettes.jpg', '/plats/pao-tsatsiou-crevettes-2.jpg'],
+        'prod-fruits-de-mer-panes': ['/plats/fruits-de-mer-panes.jpg', '/plats/fruits-de-mer-panes-2.jpg'],
+      };
+      for (const p of await store.getProducts({})) {
+        const ph = photos[p.id];
+        if (ph && p.image === ph[0]) await store.updateProduct(p.id, { image: ph[1] });
+      }
+      console.log('✅ Nouvelles photos : pao et fruits de mer panés.');
+    }
+  } catch (err) {
+    console.warn('Mise à jour des photos (pao, fruits de mer) impossible :', err);
+  }
+
   // Chiffre clé 1 (une seule fois) : « 6+ Années d'expérience ».
   try {
     if (await store.runOnce('experience-6-ans-2026-12-09')) {
