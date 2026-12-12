@@ -150,6 +150,29 @@ async function startServer() {
     console.warn('Mise à jour des photos (pao, fruits de mer) impossible :', err);
   }
 
+  // Boissons (une seule fois) : Coca en bouteille plastique, Jus naturel devient Jus de citron.
+  // Seuls les champs encore à leur valeur d'origine sont changés.
+  try {
+    if (await store.runOnce('boissons-citron-coca-2026-12-12')) {
+      for (const p of await store.getProducts({})) {
+        const patch: Record<string, string> = {};
+        if (p.id === 'prod-coca-original') {
+          if (p.image === '/plats/coca-original.jpg') patch.image = '/plats/coca-bouteille.jpg';
+          if (p.description === "Coca-Cola original, servi bien frais.") patch.description = "Coca-Cola original en bouteille plastique, servi bien frais.";
+        }
+        if (p.id === 'prod-jus-naturel') {
+          if (p.image === '/plats/jus-naturel.jpg') patch.image = '/plats/jus-citron.jpg';
+          if (p.name === "Jus naturel") patch.name = "Jus de citron";
+          if (p.description === "Jus de fruits naturel, préparé avec les fruits du moment.") patch.description = "Jus de citron pressé, préparé maison et servi bien frais.";
+        }
+        if (Object.keys(patch).length) await store.updateProduct(p.id, patch);
+      }
+      console.log('✅ Boissons : Coca en bouteille plastique, Jus de citron.');
+    }
+  } catch (err) {
+    console.warn('Mise à jour des boissons impossible :', err);
+  }
+
   // Chiffre clé 1 (une seule fois) : « 6+ Années d'expérience ».
   try {
     if (await store.runOnce('experience-6-ans-2026-12-09')) {
